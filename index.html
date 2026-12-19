@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoonStream — Estudio de SoyHckrcitoo</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="moon">🌙</span><div><strong>MoonStream</strong><small>Estudio gratuito de SoyHckrcitoo</small></div></div>
+  <div class="top-actions">
+    <span id="status" class="status">Sin iniciar</span>
+    <button id="btnOutput" class="ghost" title="Escena limpia a pantalla completa para capturar con OBS (Esc para salir)">Modo salida OBS</button>
+    <button id="btnYoutube" class="ghost">Salir a YouTube</button>
+    <button id="btnRecord" class="danger" disabled>● Grabar</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage-wrap">
+    <div id="stage" class="stage layout-screen-cam">
+      <div id="empty" class="empty">
+        <h1>Tu estudio, sin pagar nada</h1>
+        <p>Pulsa «Iniciar estudio», comparte <b>pantalla completa con audio</b> y se oirán Discord y Roblox a la vez. Invita a tu amigo con el enlace y entrará con su cámara y micro.</p>
+      </div>
+      <div id="banner" class="banner hidden"></div>
+      <div id="widgetLayer" class="widget-layer"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btnStart" class="primary">Iniciar estudio</button>
+      <button id="btnMic" disabled>Silenciar micro</button>
+      <button id="btnCam" disabled>Ocultar cámara</button>
+      <button id="btnScreen" disabled>Compartir pantalla + audio</button>
+      <button id="btnStopScreen" class="hidden">Dejar de compartir</button>
+    </div>
+
+    <div class="panel-row">
+      <div class="panel">
+        <h2>Escena</h2>
+        <div class="seg" id="layoutSeg">
+          <button data-layout="layout-solo-screen">Solo pantalla</button>
+          <button data-layout="layout-screen-cam" class="active">Pantalla + cámara</button>
+          <button data-layout="layout-grid">Grid</button>
+        </div>
+        <label class="check"><input type="checkbox" id="chkNames" checked> Mostrar nombres</label>
+        <label class="check"><input type="checkbox" id="chkHideCam"> Ocultar mi cámara de la escena</label>
+      </div>
+
+      <div class="panel">
+        <h2>Banner</h2>
+        <input id="bannerText" type="text" maxlength="90" placeholder="Ej.: Jugando historias de terror en Roblox">
+        <div class="row">
+          <button id="btnBanner">Mostrar</button>
+          <button id="btnBannerOff" class="ghost">Ocultar</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Invitados</h2>
+        <p id="roleInfo" class="muted">Crea tu sala y pasa el enlace a tu amigo.</p>
+        <div class="row">
+          <button id="btnRoom">Crear sala</button>
+          <button id="btnCopy" class="ghost" disabled>Copiar enlace</button>
+        </div>
+        <input id="roomLink" type="text" readonly placeholder="El enlace de invitado saldrá aquí">
+      </div>
+    </div>
+    <div class="panel plugins">
+      <h2>Plugins / Widgets (Streamlabs y StreamElements)</h2>
+      <p class="muted">Pega la URL de cualquier widget de Streamlabs o StreamElements (en su panel: «Copy URL» / fuente de navegador) y saldrá sobre tu escena, como en OBS. Ojo: los widgets externos por URL se ven en el estudio, pero <b>no salen en la grabación</b> porque el navegador no deja capturar iframes de otra web por seguridad. Las copias integradas de abajo sí salen en la grabación.</p>
+      <div class="grid-form">
+        <label>Tipo
+          <select id="widgetPreset">
+            <option value="alert-box">Alert Box</option><option value="chat-box">Chat Box</option>
+            <option value="event-list">Event List</option><option value="follower-goal">Follower Goal</option>
+            <option value="donation-goal">Donation Goal</option><option value="stream-labels">Stream Labels</option>
+            <option value="now-playing">Now Playing</option><option value="countdown">Countdown</option>
+            <option value="poll">Poll</option><option value="leaderboard">Leaderboard</option>
+            <option value="sponsor-banner">Sponsor Banner</option><option value="credits">Credits</option>
+            <option value="custom">Personalizado</option>
+          </select></label>
+        <label>Nombre <input id="widgetName" type="text" placeholder="Ej.: Alertas"></label>
+        <label class="wide">URL del widget <input id="widgetUrl" type="text" placeholder="https://streamlabs.com/alert-box/v3/… o https://streamelements.com/overlay/…"></label>
+        <label>Posición
+          <select id="widgetPos">
+            <option>top-left</option><option>top-center</option><option>top-right</option>
+            <option>center</option><option>bottom-left</option><option>bottom-center</option><option>bottom-right</option>
+          </select></label>
+        <label>Tamaño <input id="widgetScale" type="range" min="50" max="200" value="100"></label>
+        <label>Opacidad <input id="widgetOpacity" type="range" min="10" max="100" value="100"></label>
+      </div>
+      <div class="row"><button id="btnAddWidget" class="primary">Añadir widget por URL</button></div>
+      <p id="widgetMsg" class="muted"></p>
+      <div id="widgetList"></div>
+
+      <h2 style="margin-top:18px">Copias integradas (sin cuenta, salen en la grabación)</h2>
+      <div class="grid-form">
+        <label>Nombre para alertas <input id="alertName" type="text" placeholder="Ej.: Ian"></label>
+        <label>Cantidad donación <input id="alertAmount" type="text" placeholder="5 €"></label>
+        <label class="check"><input type="checkbox" id="chkAlertSound" checked> Sonido en alertas</label>
+      </div>
+      <div class="row wrap">
+        <button id="btnAlertFollower">💜 Alerta seguidor</button>
+        <button id="btnAlertSub">⭐ Alerta suscriptor</button>
+        <button id="btnAlertDonation">💸 Alerta donación</button>
+        <button id="btnBuiltinEvents">Lista de eventos</button>
+        <button id="btnBuiltinChat">Chat overlay</button>
+      </div>
+      <div class="grid-form">
+        <label>Meta: título <input id="goalLabel" type="text" placeholder="Meta de seguidores"></label>
+        <label>Meta: actual <input id="goalCurrent" type="text" inputmode="numeric" placeholder="50"></label>
+        <label>Meta: objetivo <input id="goalTarget" type="text" inputmode="numeric" placeholder="100"></label>
+        <label>Cuenta atrás: texto <input id="countdownLabel" type="text" placeholder="Empezamos en"></label>
+        <label>Cuenta atrás: minutos <input id="countdownMin" type="text" inputmode="numeric" placeholder="5"></label>
+        <label>Encuesta: pregunta <input id="pollQuestion" type="text" placeholder="¿Qué jugamos?"></label>
+        <label>Encuesta: opciones (comas) <input id="pollOptions" type="text" placeholder="Roblox, Minecraft"></label>
+        <label>Último seguidor <input id="labelFollower" type="text"></label>
+        <label>Último suscriptor <input id="labelSubscriber" type="text"></label>
+        <label>Último donante <input id="labelDonor" type="text"></label>
+        <label>Now Playing: canción <input id="npSong" type="text"></label>
+        <label>Now Playing: artista <input id="npArtist" type="text"></label>
+      </div>
+      <div class="row wrap">
+        <button id="btnGoal">Poner meta</button>
+        <button id="btnCountdown">Poner cuenta atrás</button>
+        <button id="btnPoll">Poner encuesta</button>
+        <button id="btnLabels">Poner etiquetas</button>
+        <button id="btnNowPlaying">Poner Now Playing</button>
+      </div>
+      <p class="muted">Las copias integradas son manuales/de prueba: sin conectar tu cuenta de YouTube/Twitch no detectan seguidores reales solos. Para eso, pega arriba la URL real de tu widget de Streamlabs/StreamElements.</p>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="panel grow">
+      <h2>Chat del estudio</h2>
+      <div id="chat" class="chat"></div>
+      <div class="row">
+        <input id="chatInput" type="text" maxlength="300" placeholder="Escribe un mensaje…">
+        <button id="btnChat">Enviar</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Para que se oiga tu amigo</h2>
+      <ol class="steps">
+        <li>Comparte <b>pantalla completa</b>, no una ventana.</li>
+        <li>Marca <b>Compartir audio</b> en el selector del navegador.</li>
+        <li>Pon Roblox delante y usa auriculares.</li>
+      </ol>
+      <p class="muted">Así entra el audio de todo el escritorio: Discord y Roblox juntos. En Brave/Chrome de Windows funciona; si no sale la casilla de audio, que tu amigo entre por el enlace de invitado.</p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="youtubeDialog">
+  <h2>Salir a YouTube: la verdad</h2>
+  <p>Una web sola <b>no puede emitir directo a YouTube</b>. YouTube recibe el directo por RTMP y eso necesita un servidor que convierta tu vídeo a RTMP, o un programa como OBS en tu PC.</p>
+  <p><b>Opciones gratis reales:</b></p>
+  <ul>
+    <li>Graba aquí con «Grabar» y sube el archivo a YouTube.</li>
+    <li>Usa OBS en tu PC capturando esta ventana y emite a YouTube desde OBS. Pulsa antes <b>«Modo salida OBS»</b> (arriba): la escena queda limpia a pantalla completa, con tus widgets por URL visibles, sin paneles ni botones. Sal con <b>Esc</b>.</li>
+    <li>Montar un servidor RTMP propio gratuito en tu PC o en un servidor que controles.</li>
+  </ul>
+  <p class="muted">MoonStream no te promete un botón mágico de directo sin servidor, porque no existe gratis desde el navegador.</p>
+  <button id="btnCloseYoutube" class="primary">Entendido</button>
+</dialog>
+
+<button id="btnExitOutput" class="exit-output" title="Salir del modo salida (Esc)">✕ Salir</button>
+<canvas id="recordCanvas" width="1280" height="720" class="hidden"></canvas>
+<script src="app.js"></script>
+<script src="widgets.js"></script>
+</body>
+</html>

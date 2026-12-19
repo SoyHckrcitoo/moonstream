@@ -1,0 +1,70 @@
+# MoonStream 🌙
+
+Estudio web gratuito tipo StreamYard para SoyHckrcitoo. Sin cuentas de pago ni claves.
+
+## Cómo abrirla
+
+La cámara, el micro y compartir pantalla exigen un contexto seguro (`https://` o `localhost`).
+Abrir el archivo con doble clic (`file://`) puede bloquear la cámara en algunos navegadores.
+
+Opción fácil, en tu PC:
+
+```bash
+cd moonstream
+python -m http.server 8000
+```
+
+Y abre `http://localhost:8000` en Brave/Chrome.
+
+Para que tu amigo entre por el enlace de invitado, la web tiene que estar en una URL pública
+con HTTPS (por ejemplo GitHub Pages, gratis) o en la misma red local. El enlace que genera
+«Crear sala» usa la misma dirección desde la que abriste la página.
+
+## Qué hace de verdad
+
+- Cámara y micrófono con `getUserMedia` (si no hay cámara, entra solo con micro).
+- Compartir pantalla **con audio del sistema** con `getDisplayMedia({audio:true})`:
+  elige **Pantalla completa** y marca **Compartir audio** para que se oigan Discord y Roblox a la vez.
+  El audio de escritorio está soportado en Chrome/Brave de Windows; si no aparece la casilla,
+  que tu amigo entre como invitado por enlace.
+- Invitados por enlace con WebRTC P2P vía PeerJS (CDN gratuita, sin clave):
+  el invitado entra con cámara y micro, y también puede compartir su pantalla.
+- Escenas: solo pantalla, pantalla + cámara y grid. Ocultar cámara y ocultar nombres.
+- Chat del estudio entre anfitrión e invitados (canal de datos WebRTC).
+- Banners, volumen por fuente y medidores de audio por fuente.
+- Grabación local con `MediaRecorder`: compone la escena en un canvas 1280×720,
+  mezcla todos los audios y descarga un `.webm` al parar.
+- **Modo salida OBS** (botón arriba): escena limpia a pantalla completa, sin paneles
+  ni controles de volumen, con los widgets por URL visibles. Captura esa ventana
+  con OBS y emite a YouTube desde OBS. Salir con `Esc` o pasando el ratón por la
+  esquina superior derecha.
+
+## Qué NO hace (honesto)
+
+- **No emite directo a YouTube.** YouTube recibe por RTMP y eso necesita un servidor
+  que convierta el vídeo, o OBS en tu PC. Desde una web sola, gratis y sin servidor, no existe.
+  Alternativas: grabar aquí y subir el archivo, o capturar esta ventana con OBS y emitir desde OBS.
+- La conexión P2P con invitados puede fallar con NAT muy estricto (haría falta un servidor TURN).
+- PeerJS usa su nube pública gratuita de señalización; si cae, los invitados no conectan
+  (el resto del estudio sigue funcionando).
+
+## Archivos
+
+- `index.html` — estructura
+- `styles.css` — diseño (oscuro, morado del canal, sin degradados)
+- `app.js` — toda la lógica
+
+## Plugins / Widgets (Streamlabs y StreamElements)
+
+- **Por URL**: en el panel «Plugins / Widgets» pega la URL de cualquier widget de
+  Streamlabs o StreamElements (Alert Box, Chat Box, Event List, Follower/Donation Goal,
+  Stream Labels, Now Playing, Countdown, Poll, Leaderboard, Sponsor Banner, Credits o
+  personalizado). Se muestra sobre la escena como fuente de navegador, con posición,
+  tamaño, opacidad, mostrar/ocultar y eliminar. Se guarda en `localStorage`.
+  Ojo: los iframes externos **no salen en la grabación** (el navegador no deja capturar
+  webs de otro origen por seguridad); se ven en el estudio y en directo por OBS sí.
+- **Copias integradas sin cuenta** (sí salen en la grabación): alertas animadas de prueba
+  (seguidor/suscriptor/donación, con sonido opcional), meta con barra editable, lista de
+  eventos, chat overlay del estudio, cuenta atrás, encuesta votable, etiquetas
+  (último seguidor/suscriptor/donante) y Now Playing manual. Son manuales: sin conectar
+  tu cuenta no detectan seguidores reales solos.
