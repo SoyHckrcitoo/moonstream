@@ -8,6 +8,9 @@
   const KEY = window.MS ? window.MS.key('moonstream-obs-v1') : 'moonstream-obs-v1';
   const uid = () => 's' + Math.random().toString(36).slice(2, 9);
   const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+  /* URLs largas (Streamlabs/StreamElements): nunca recortar. esc() no escapa
+     comillas, así que una URL en value="…" se cortaba en la primera comilla;
+     el valor se asigna por DOM (propUrl.value) sin pasar por HTML. */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, +v || 0));
 
   function defItem(type, name, extra) {
@@ -280,8 +283,7 @@
       '<label class="prop">Tamaño letra <input id="propFont" type="range" min="14" max="120" value="' + it.fontSize + '"></label>';
     if (it.type === 'color') html += '<label class="prop">Color <input id="propColor" type="color" value="' + esc(it.color) + '"></label>';
     if (it.type === 'image' || it.type === 'widget' || it.type === 'media') {
-      html += '<label class="prop">URL <input id="propUrl" type="text" placeholder="https://…" value="' +
-        esc(it.url && !it.url.startsWith('data:') && !it.url.startsWith('blob:') ? it.url : '') + '"></label>';
+      html += '<label class="prop">URL <input id="propUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://…"></label>';
     }
     if (it.type === 'image' || it.type === 'media') {
       html += '<label class="prop">Archivo <input id="propFile" type="file" accept="' +
@@ -296,9 +298,13 @@
     const pt = $('propText'); if (pt) pt.addEventListener('input', (e) => { it.text = e.target.value; upd(); });
     const pf = $('propFont'); if (pf) pf.addEventListener('input', (e) => { it.fontSize = +e.target.value; upd(); });
     const pc = $('propColor'); if (pc) pc.addEventListener('input', (e) => { it.color = e.target.value; upd(); });
-    const pu = $('propUrl'); if (pu) pu.addEventListener('change', (e) => {
-      it.url = e.target.value.trim(); mediaEls.delete(it.id); upd();
-    });
+    const pu = $('propUrl');
+    if (pu) {
+      pu.value = it.url && !it.url.startsWith('data:') && !it.url.startsWith('blob:') ? it.url : '';
+      const setUrl = (e) => { it.url = e.target.value.trim(); mediaEls.delete(it.id); save(); };
+      pu.addEventListener('input', setUrl); /* guardar al teclear/pegar, sin esperar a change */
+      pu.addEventListener('change', (e) => { setUrl(e); renderProgram(); });
+    }
     const pfile = $('propFile');
     if (pfile) pfile.addEventListener('change', () => {
       const file = pfile.files[0]; if (!file) return;
