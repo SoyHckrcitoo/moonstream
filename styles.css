@@ -154,3 +154,16 @@ body.output .exit-output:hover,body.output .exit-output:focus{opacity:1}
 @keyframes obsslide{from{transform:translateX(6%);opacity:.4}to{transform:none;opacity:1}}
 body.output .obs-panel{display:none!important}
 body.output .scene-item.selected{outline:none}
+
+/* Panel Directo (Twitch/Kick/YouTube) */
+.live-panel{margin-top:12px}
+#liveDests{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.live-row{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px}
+.live-row label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.live-row label.check{flex-direction:row;align-items:center;color:var(--text);font-size:15px}
+.live-row input[type=text],.live-row input[type=password]{background:#141118;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;width:100%}
+.live-row .row{display:flex;gap:6px}
+.live-state{font-size:12px;color:var(--muted)}
+.live-state.ok{color:var(--ok);font-weight:700}
+.live-state.err{color:#ff9a9a;font-weight:700}
+.live-clock{font-weight:700;color:#ff9a9a}

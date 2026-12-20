@@ -121,6 +121,17 @@
         </div>
       </div>
     </div>
+    <div class="panel live-panel">
+      <h2>Directo: Twitch, Kick, YouTube o todo a la vez</h2>
+      <p class="muted">La verdad: un navegador no puede enviar RTMP solo. MoonStream manda tu escena a un <b>relay local gratuito</b> en tu PC (carpeta <b>relay</b>, con ffmpeg) y él la reenvía a las plataformas activadas a la vez. Tus claves se guardan solo en este navegador y viajan solo a tu PC (<code>127.0.0.1</code>): <b>nunca las compartas ni las subas a GitHub</b>.</p>
+      <div id="liveDests"></div>
+      <div class="row wrap" style="margin-top:10px">
+        <button id="btnLive" class="danger">🔴 Iniciar directo</button>
+        <span id="liveClock" class="live-clock"></span>
+      </div>
+      <p id="liveMsg" class="muted">Antes de emitir: instala Node.js y ffmpeg (Windows: <code>winget install Gyan.FFmpeg</code>), ejecuta <b>relay/iniciar-relay.bat</b> y deja la ventana abierta. Resolución, fps y bitrate salen del panel de grabación de arriba; en un portátil justo usa 720p y 3000-4500 kbps. Cada plataforma suma subida: 3 destinos a 4500 kbps ≈ 14 Mbps de subida.</p>
+      <p class="muted"><b>Alternativa sin relay:</b> OBS en tu PC con el plugin gratuito <b>obs-multi-rtmp</b>, capturando MoonStream en <b>Modo salida OBS</b> y emitiendo desde OBS a Twitch/Kick/YouTube a la vez.</p>
+    </div>
     <div class="panel plugins">
       <h2>Plugins / Widgets (Streamlabs y StreamElements)</h2>
       <p class="muted">Pega la URL de cualquier widget de Streamlabs o StreamElements (en su panel: «Copy URL» / fuente de navegador) y saldrá sobre tu escena, como en OBS. Ojo: los widgets externos por URL se ven en el estudio, pero <b>no salen en la grabación</b> porque el navegador no deja capturar iframes de otra web por seguridad. Las copias integradas de abajo sí salen en la grabación.</p>
@@ -215,9 +226,10 @@
   <ul>
     <li>Graba aquí con «Grabar» y sube el archivo a YouTube.</li>
     <li>Usa OBS en tu PC capturando esta ventana y emite a YouTube desde OBS. Pulsa antes <b>«Modo salida OBS»</b> (arriba): la escena queda limpia a pantalla completa, con tus widgets por URL visibles, sin paneles ni botones. Sal con <b>Esc</b>.</li>
-    <li>Montar un servidor RTMP propio gratuito en tu PC o en un servidor que controles.</li>
+    <li>Usar el <b>panel Directo</b> de MoonStream con su relay local gratuito (carpeta <b>relay</b> + ffmpeg): emite a Twitch, Kick y YouTube a la vez desde aquí.</li>
+    <li>OBS con el plugin gratuito <b>obs-multi-rtmp</b> capturando el Modo salida OBS, para multistream sin relay.</li>
   </ul>
-  <p class="muted">MoonStream no te promete un botón mágico de directo sin servidor, porque no existe gratis desde el navegador.</p>
+  <p class="muted">MoonStream no te promete un botón mágico de directo sin relay ni OBS, porque RTMP desde el navegador solo no existe.</p>
   <button id="btnCloseYoutube" class="primary">Entendido</button>
 </dialog>
 
@@ -226,5 +238,6 @@
 <script src="app.js"></script>
 <script src="widgets.js"></script>
 <script src="obs.js"></script>
+<script src="live.js"></script>
 </body>
 </html>

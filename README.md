@@ -88,3 +88,26 @@ con HTTPS (por ejemplo GitHub Pages, gratis) o en la misma red local. El enlace 
   (iframes externos) no salen en la grabación por seguridad del navegador;
   en Modo salida OBS capturado con OBS sí se ven.
 - Sigue sin emitir directo a YouTube: RTMP necesita servidor u OBS en tu PC.
+
+## Directo a Twitch, Kick y YouTube (a la vez)
+
+Un navegador no puede enviar RTMP solo: MoonStream usa un **relay local
+gratuito** en `relay/` que recibe tu escena por WebSocket
+(`ws://127.0.0.1:8765`) y la reenvía con **ffmpeg** a todas las
+plataformas activadas a la vez (tee).
+
+1. Instala Node.js (https://nodejs.org) y ffmpeg
+   (Windows: `winget install Gyan.FFmpeg`).
+2. Ejecuta `relay/iniciar-relay.bat` y deja la ventana abierta.
+3. Panel **Directo**: activa Twitch/Kick/YouTube (o RTMP personalizado),
+   pega tu clave de cada plataforma y pulsa **Iniciar directo**.
+
+Seguridad: las claves se guardan solo en el `localStorage` de tu navegador
+y viajan solo a tu PC. El relay no las guarda en disco ni las imprime.
+Nunca compartas tu clave de directo ni la subas a GitHub.
+
+Alternativa sin relay: OBS + plugin gratuito **obs-multi-rtmp** capturando
+MoonStream en Modo salida OBS.
+
+Límites: tu PC codifica (x264 veryfast); 720p y 3000-4500 kbps en portátil
+justo. Cada destino suma subida (3 × 4500 kbps ≈ 14 Mbps).
