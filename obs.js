@@ -50,7 +50,48 @@
 
   const program = () => state.scenes.find((s) => s.id === state.programId) || state.scenes[0];
   const preview = () => state.scenes.find((s) => s.id === state.previewId) || state.scenes[0];
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* imagen grande: queda en sesión */ } }
+  /* Guardado a prueba de cuota: el estado puede llevar imágenes data: de hasta
+     1,5 MB y localStorage ronda 5 MB por origen. Antes el QuotaExceeded se
+     tragaba en silencio y al recargar volvía el estado viejo (URLs de widget
+     recortadas -> «Page not found»). Ahora: si no cabe, se persiste una copia
+     sin data:/blob: (esas imágenes quedan solo en sesión, como ya se avisa)
+     y se verifica la lectura; si aun así falla, se avisa en pantalla. */
+  function persistable() {
+    const copy = JSON.parse(JSON.stringify(state));
+    for (const sc of copy.scenes) for (const it of sc.items) {
+      if (typeof it.url === 'string' && (it.url.startsWith('data:') || it.url.startsWith('blob:'))) it.url = '';
+    }
+    return copy;
+  }
+  function save() {
+    const full = JSON.stringify(state);
+    try {
+      localStorage.setItem(KEY, full);
+      if (localStorage.getItem(KEY) === full) return true;
+      throw new Error('readback');
+    } catch (e) {
+      try {
+        const slim = JSON.stringify(persistable());
+        localStorage.setItem(KEY, slim);
+        if (localStorage.getItem(KEY) === slim) return true;
+        throw new Error('readback');
+      } catch (e2) {
+        const m = $('obsMsg');
+        if (m) m.textContent = '⚠ No se pudo guardar la configuración (almacenamiento lleno). Borra imágenes/fuentes grandes y vuelve a pegar la URL.';
+        return false;
+      }
+    }
+  }
+  /* Otra pestaña con estado viejo no debe sobrescribir este: al cambiar la
+     clave fuera, se recarga el estado guardado (salvo editando la URL). */
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY || !e.newValue) return;
+    if (document.activeElement && document.activeElement.id === 'propUrl') return;
+    try {
+      const fresh = JSON.parse(e.newValue);
+      if (fresh && Array.isArray(fresh.scenes) && fresh.scenes.length) { state = fresh; renderAll(); }
+    } catch (err) { /* estado externo ilegible: se conserva el actual */ }
+  });
 
   /* ---------- Capas en el escenario (programa) y vista previa ---------- */
   const sceneLayer = document.createElement('div');
@@ -119,7 +160,7 @@
     } else if (it.type === 'widget') {
       if (it.url) {
         const f = document.createElement('iframe');
-        f.src = it.url; f.title = it.name;
+        f.setAttribute('src', it.url); f.title = it.name;
         f.setAttribute('allowtransparency', 'true');
         f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
         el.appendChild(f);
@@ -303,6 +344,8 @@
       pu.value = it.url && !it.url.startsWith('data:') && !it.url.startsWith('blob:') ? it.url : '';
       const setUrl = (e) => { it.url = e.target.value.trim(); mediaEls.delete(it.id); save(); };
       pu.addEventListener('input', setUrl); /* guardar al teclear/pegar, sin esperar a change */
+      pu.addEventListener('paste', () => setTimeout(() => { setUrl({ target: pu }); renderProgram(); }, 0));
+      pu.addEventListener('blur', (e) => { setUrl(e); renderProgram(); });
       pu.addEventListener('change', (e) => { setUrl(e); renderProgram(); });
     }
     const pfile = $('propFile');

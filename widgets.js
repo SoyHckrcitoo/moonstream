@@ -19,7 +19,18 @@
 
   const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
   const uid = () => 'w' + Math.random().toString(36).slice(2, 9);
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(widgets)); } catch (e) {} }
+  function save() {
+    const full = JSON.stringify(widgets);
+    try {
+      localStorage.setItem(KEY, full);
+      if (localStorage.getItem(KEY) !== full) throw new Error('readback');
+      return true;
+    } catch (e) {
+      const m = $('widgetMsg');
+      if (m) m.textContent = '⚠ No se pudo guardar el widget (almacenamiento lleno). Borra fuentes/imágenes grandes y reinténtalo.';
+      return false;
+    }
+  }
 
   function builtinHTML(w) {
     const c = w.config || {};
@@ -74,7 +85,7 @@
       el.dataset.id = w.id;
       if (w.kind === 'url') {
         const f = document.createElement('iframe');
-        f.src = w.url; f.title = w.name; f.setAttribute('allowtransparency', 'true');
+        f.setAttribute('src', w.url); f.title = w.name; f.setAttribute('allowtransparency', 'true');
         f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
         el.appendChild(f);
       } else {
