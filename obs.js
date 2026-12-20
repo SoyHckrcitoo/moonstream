@@ -5,7 +5,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
-  const KEY = 'moonstream-obs-v1';
+  const KEY = window.MS ? window.MS.key('moonstream-obs-v1') : 'moonstream-obs-v1';
   const uid = () => 's' + Math.random().toString(36).slice(2, 9);
   const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, +v || 0));

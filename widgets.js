@@ -5,7 +5,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const layer = $('widgetLayer'), listEl = $('widgetList');
-  const KEY = 'moonstream-widgets-v1';
+  const KEY = window.MS ? window.MS.key('moonstream-widgets-v1') : 'moonstream-widgets-v1';
   const POSITIONS = ['top-left','top-center','top-right','center','bottom-left','bottom-center','bottom-right'];
   const PRESETS = {
     'alert-box':'Alert Box','chat-box':'Chat Box','event-list':'Event List',

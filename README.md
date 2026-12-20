@@ -111,3 +111,8 @@ MoonStream en Modo salida OBS.
 
 Límites: tu PC codifica (x264 veryfast); 720p y 3000-4500 kbps en portátil
 justo. Cada destino suma subida (3 × 4500 kbps ≈ 14 Mbps).
+
+## Cuenta y ajustes
+- Inicio de sesión obligatorio con cuenta **local de este navegador** (usuario + contraseña con sal y SHA-256 en localStorage, nunca en claro). Sin backend no hay cuentas entre dispositivos.
+- Escenas, fuentes, widgets, destinos y ajustes se guardan **por usuario**.
+- Panel **⚙ Ajustes** tipo OBS: General, Vídeo, Audio, Salida, Atajos y Avanzado (exportar/importar JSON sin claves de directo, restablecer).

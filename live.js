@@ -4,7 +4,7 @@
    ws://127.0.0.1:8765 (tu PC). Nunca se envían a ningún servidor. */
 (function () {
   const $l = (id) => document.getElementById(id);
-  const LS = 'moonstream-live-v1';
+  const LS = window.MS ? window.MS.key('moonstream-live-v1') : 'moonstream-live-v1';
   const RELAY_URL = 'ws://127.0.0.1:8765';
   const PLATFORMS = [
     { id: 'twitch', name: 'Twitch', server: 'rtmp://live.twitch.tv/app',
@@ -125,6 +125,7 @@
         ...canvas.captureStream(rec.fps).getVideoTracks(),
         ...recordDest.stream.getAudioTracks()
       ]);
+      if (window.MSSettings) rec.bitrate = Math.round(window.MSSettings.get().liveBitrate * 1000000);
       const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
         ? 'video/webm;codecs=vp9,opus' : 'video/webm';
       liveRec = new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: rec.bitrate });

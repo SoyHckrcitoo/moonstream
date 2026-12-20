@@ -167,3 +167,15 @@ body.output .scene-item.selected{outline:none}
 .live-state.ok{color:var(--ok);font-weight:700}
 .live-state.err{color:#ff9a9a;font-weight:700}
 .live-clock{font-weight:700;color:#ff9a9a}
+
+body.locked .layout,body.locked .topbar{pointer-events:none;filter:blur(3px)}
+.auth-overlay{position:fixed;inset:0;background:rgba(10,8,14,.92);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.auth-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:26px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center}
+.auth-card label{text-align:left;display:flex;flex-direction:column;gap:5px;font-size:14px}
+.auth-card input[type=text],.auth-card input[type=password]{background:#141118;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px}
+.avatar{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;align-items:center;justify-content:center;font-weight:700;vertical-align:middle}
+.settings-dlg{width:min(640px,94vw);background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px}
+.settings-dlg label{display:flex;flex-direction:column;gap:5px;margin:10px 0;font-size:14px}
+.settings-dlg select,.settings-dlg input[type=text]{background:#141118;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px}
+html[data-theme=oscuro]{--bg:#0b0b0d;--panel:#151517;--panel2:#1e1e21;--accent:#6d6d78;--border:#2c2c30}
+html[data-theme=claro]{--bg:#f4f1f7;--panel:#fff;--panel2:#ece7f2;--text:#211a2b;--muted:#655b73;--border:#d8cfe4}

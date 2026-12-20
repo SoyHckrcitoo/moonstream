@@ -91,7 +91,7 @@ async function startStudio() {
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: { echoCancellation: true, noiseSuppression: true }
+      audio: window.MSSettings ? window.MSSettings.audio() : { echoCancellation: true, noiseSuppression: true }
     });
   } catch (e) {
     // Sin cámara: solo micro
@@ -304,16 +304,17 @@ $('btnRecord').addEventListener('click', () => {
     ...recordDest.stream.getAudioTracks()
   ]);
   recordChunks = [];
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-    ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+  const wantMp4 = window.MSSettings && window.MSSettings.get().recFormat === 'mp4';
+  const mime = wantMp4 && MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4'
+    : MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
   recorder = new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: rec.bitrate });
   recorder.ondataavailable = (e) => { if (e.data.size) recordChunks.push(e.data); };
   recorder.onstop = () => {
     clearInterval(drawTimer);
-    const blob = new Blob(recordChunks, { type: 'video/webm' });
+    const blob = new Blob(recordChunks, { type: mime });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'moonstream-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.webm';
+    a.download = 'moonstream-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + (mime.includes('mp4') ? '.mp4' : '.webm');
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     $('btnRecord').textContent = '● Grabar'; $('btnRecord').classList.remove('recording');
     setStatus('Grabación descargada', true);

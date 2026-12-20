@@ -15,6 +15,9 @@
     <button id="btnOutput" class="ghost" title="Escena limpia a pantalla completa para capturar con OBS (Esc para salir)">Modo salida OBS</button>
     <button id="btnYoutube" class="ghost">Salir a YouTube</button>
     <button id="btnRecord" class="danger" disabled>● Grabar</button>
+    <span id="userChip" class="status"></span>
+    <button id="btnSettings" class="ghost">⚙ Ajustes</button>
+    <button id="btnLogout" class="ghost">Cerrar sesión</button>
   </div>
 </header>
 
@@ -235,9 +238,11 @@
 
 <button id="btnExitOutput" class="exit-output" title="Salir del modo salida (Esc)">✕ Salir</button>
 <canvas id="recordCanvas" width="1280" height="720" class="hidden"></canvas>
+<script src="auth.js"></script>
 <script src="app.js"></script>
 <script src="widgets.js"></script>
 <script src="obs.js"></script>
 <script src="live.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>
