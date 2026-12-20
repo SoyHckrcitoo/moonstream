@@ -99,7 +99,7 @@
               <option value="guest">Invitado</option><option value="image">Imagen</option>
               <option value="media">Vídeo / multimedia</option><option value="text">Texto</option>
               <option value="color">Color / fondo</option><option value="widget">Widget por URL</option>
-              <option value="chat">Chat integrado</option><option value="alerts">Alertas integradas</option>
+              <option value="chat">Chat integrado</option><option value="alerts">Alertas integradas</option><option value="vtuber">VTuber</option>
             </select>
             <button id="btnAddSource" class="primary">+ Añadir fuente</button>
           </div>
@@ -123,6 +123,32 @@
           <p class="muted">La grabación compone la escena activa. Los widgets por URL (iframes) no salen en la grabación por seguridad del navegador; en Modo salida OBS capturado con OBS sí.</p>
         </div>
       </div>
+    </div>
+    <div class="panel vtuber-panel">
+      <h2>VTuber</h2>
+      <p class="muted">Avatar 2D propio con seguimiento facial real (MediaPipe, gratis) si tu cámara está iniciada; si no carga, la boca se mueve con tu micrófono y parpadea solo. Añádelo a la escena como fuente <b>VTuber</b> (arriba, en Fuentes) y colócalo con posición/tamaño como cualquier fuente. Fondo transparente, sale en la grabación y en Modo salida OBS. Es tracking 2D, no un 3D tipo VTube Studio completo.</p>
+      <div class="row wrap">
+        <button data-expr="normal">😐 Normal (F1)</button>
+        <button data-expr="feliz">😊 Feliz (F2)</button>
+        <button data-expr="sorprendido">😲 Sorprendido (F3)</button>
+        <button data-expr="enfadado">😠 Enfadado (F4)</button>
+      </div>
+      <div class="grid-form">
+        <label>Avatar
+          <select id="vtPreset">
+            <option value="luna">Luna (morado)</option><option value="noche">Noche (negro)</option>
+            <option value="rosa">Rosa</option><option value="azul">Azul</option>
+          </select></label>
+        <label>Pelo <input id="vtHair" type="color"></label>
+        <label>Ojos <input id="vtEyes" type="color"></label>
+        <label>Ropa <input id="vtClothes" type="color"></label>
+        <label>Sensibilidad boca <input id="vtSens" type="range" min="30" max="220" value="100"></label>
+        <label>Tu PNG como avatar <input id="vtPngFile" type="file" accept="image/png,image/*"></label>
+        <label class="check"><input type="checkbox" id="vtUsePng"> Usar mi PNG (boca animada simple)</label>
+        <label class="check"><input type="checkbox" id="vtTracking" checked> Seguimiento facial (desactívalo si va lento)</label>
+        <label class="check"><input type="checkbox" id="vtHideCam"> Ocultar mi cámara real y usar solo VTuber</label>
+      </div>
+      <p id="vtStatus" class="muted"></p>
     </div>
     <div class="panel live-panel">
       <h2>Directo: Twitch, Kick, YouTube o todo a la vez</h2>
@@ -244,5 +270,6 @@
 <script src="obs.js"></script>
 <script src="live.js"></script>
 <script src="settings.js"></script>
+<script src="vtuber.js"></script>
 </body>
 </html>

@@ -116,3 +116,15 @@ justo. Cada destino suma subida (3 × 4500 kbps ≈ 14 Mbps).
 - Inicio de sesión obligatorio con cuenta **local de este navegador** (usuario + contraseña con sal y SHA-256 en localStorage, nunca en claro). Sin backend no hay cuentas entre dispositivos.
 - Escenas, fuentes, widgets, destinos y ajustes se guardan **por usuario**.
 - Panel **⚙ Ajustes** tipo OBS: General, Vídeo, Audio, Salida, Atajos y Avanzado (exportar/importar JSON sin claves de directo, restablecer).
+
+## VTuber
+
+Panel **VTuber** y fuente **VTuber** para las escenas: avatar 2D propio dibujado en
+canvas (presets Luna/Noche/Rosa/Azul, colores de pelo/ojos/ropa editables) o tu propio
+PNG con boca animada simple. Seguimiento facial real con MediaPipe Face Landmarker
+(CDN gratuita, ~12 fps para no cargar el PC, desactivable); si no carga o no hay
+cámara, la boca se mueve con el volumen del micrófono y parpadea solo. Boca,
+parpadeo, mirada, inclinación de cabeza y respiración idle; expresiones
+normal/feliz/sorprendido/enfadado con botones o F1-F4. Fondo transparente, sale en
+la grabación y en Modo salida OBS, y puedes ocultar tu cámara real y usar solo el
+VTuber. Es tracking 2D, no un 3D tipo VTube Studio completo.

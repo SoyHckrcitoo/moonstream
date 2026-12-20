@@ -125,6 +125,10 @@
       el.innerHTML = '<div class="scene-chat"><b>Chat</b>' +
         [...document.querySelectorAll('#chat .msg')].slice(-6).map((m) =>
           '<div>' + esc(m.textContent) + '</div>').join('') + '</div>';
+    } else if (it.type === 'vtuber') {
+      const cv = document.createElement('canvas');
+      cv.className = 'vtuber-canvas'; cv.width = 360; cv.height = 450;
+      el.appendChild(cv);
     } else if (it.type === 'alerts') {
       el.innerHTML = '<div class="scene-chat"><b>Alertas integradas</b><div class="muted">Usa los botones de alertas del panel de plugins</div></div>';
     }
@@ -388,7 +392,7 @@
   $('btnAddSource').addEventListener('click', () => {
     const type = $('sourceType').value;
     const names = { camera: 'Cámara', screen: 'Pantalla', guest: 'Invitado', image: 'Imagen',
-      media: 'Multimedia', text: 'Texto', color: 'Color', widget: 'Widget URL', chat: 'Chat', alerts: 'Alertas' };
+      media: 'Multimedia', text: 'Texto', color: 'Color', widget: 'Widget URL', chat: 'Chat', alerts: 'Alertas', vtuber: 'VTuber' };
     const extra = {};
     if (type === 'camera') extra.ref = 'me';
     if (type === 'screen') extra.ref = 'screen';
@@ -396,6 +400,7 @@
     if (type === 'text') Object.assign(extra, { text: 'Texto nuevo', x: 10, y: 80, w: 60, h: 14 });
     if (type === 'widget') Object.assign(extra, { x: 62, y: 4, w: 36, h: 42 });
     if (type === 'chat' || type === 'alerts') Object.assign(extra, { x: 68, y: 8, w: 30, h: 55 });
+    if (type === 'vtuber') Object.assign(extra, { x: 70, y: 38, w: 28, h: 60 });
     const it = defItem(type, names[type] || type, extra);
     const scene = state.studio ? preview() : program();
     scene.items.push(it); selectedItemId = it.id; save(); renderAll();
@@ -441,6 +446,8 @@
       ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(it.fontSize * W / 1280) + 'px system-ui';
       ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 8;
       ctx.fillText(it.text || it.name, 8, Math.min(h - 8, it.fontSize * W / 1280), w - 16);
+    } else if (it.type === 'vtuber') {
+      if (window.MoonVTuber) window.MoonVTuber.draw(ctx, 0, 0, w, h);
     } else if (it.type === 'chat') {
       ctx.fillStyle = 'rgba(18,14,24,.85)'; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#fff'; ctx.font = '600 17px system-ui';
