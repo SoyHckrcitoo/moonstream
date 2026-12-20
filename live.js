@@ -90,7 +90,7 @@
     if (liveRec && liveRec.state !== 'inactive') { try { liveRec.stop(); } catch (e) { /* ya parado */ } }
     liveRec = null;
     if (ws) { try { ws.close(); } catch (e) { /* ya cerrado */ } ws = null; }
-    $l('btnLive').textContent = '🔴 Iniciar directo';
+    $l('btnLive').textContent = 'Iniciar transmisión';
     $l('btnLive').classList.remove('recording');
     for (const id in rows) if (rows[id].on.checked) setState(id, 'Parado');
   }
@@ -110,7 +110,7 @@
       clearTimeout(failTimer);
       msg('No encuentro el relay. Pasos: 1) Instala Node.js y ffmpeg (Windows: winget install Gyan.FFmpeg). ' +
         '2) Abre la carpeta relay de MoonStream y ejecuta iniciar-relay.bat, deja la ventana abierta. ' +
-        '3) Vuelve aquí y pulsa Iniciar directo. Sin relay no hay RTMP: el navegador solo no puede.');
+        '3) Vuelve aquí y pulsa Iniciar transmisión. Sin relay no hay RTMP: el navegador solo no puede.');
       for (const d of dests) setState(d.id, 'Sin relay', 'err');
       cleanup();
     }
@@ -143,7 +143,7 @@
       liveTimer = setInterval(drawComposite, Math.round(1000 / rec.fps));
       liveRec.start(500);
       liveSince = Date.now();
-      $l('btnLive').textContent = '■ Parar directo';
+      $l('btnLive').textContent = 'Detener transmisión';
       $l('btnLive').classList.add('recording');
       msg('Emitiendo a: ' + dests.map((d) => d.name).join(', ') + '. No cierres el relay.');
       clockTimer = setInterval(() => {

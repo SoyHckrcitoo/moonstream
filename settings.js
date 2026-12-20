@@ -15,8 +15,8 @@
     audio: () => ({ echoCancellation: S.echo, noiseSuppression: S.noise,
       ...(S.micId ? { deviceId: { exact: S.micId } } : {}) }) };
 
-  const I18N = { es: { btnStart: 'Iniciar estudio', btnRecord: '● Grabar', btnSettings: '⚙ Ajustes', btnLogout: 'Cerrar sesión' },
-    en: { btnStart: 'Start studio', btnRecord: '● Record', btnSettings: '⚙ Settings', btnLogout: 'Log out' } };
+  const I18N = { es: { btnStart: 'Iniciar estudio', btnRecord: 'Iniciar grabación', btnSettings: 'Ajustes', btnLogout: 'Salir' },
+    en: { btnStart: 'Start studio', btnRecord: 'Start Recording', btnSettings: 'Settings', btnLogout: 'Exit' } };
   function apply() {
     document.documentElement.dataset.theme = S.theme;
     for (const [id, t] of Object.entries(I18N[S.lang] || I18N.es)) { const el = $(id); if (el && !el.classList.contains('recording')) el.textContent = t; }

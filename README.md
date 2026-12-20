@@ -1,6 +1,12 @@
 # MoonStream 🌙
 
-Estudio web gratuito tipo StreamYard para SoyHckrcitoo. Sin cuentas de pago ni claves.
+Estudio web gratuito para SoyHckrcitoo, con interfaz y flujo tipo OBS Studio:
+barra de menús (Archivo/Editar/Ver/Perfil/Colección de escenas/Herramientas/Ayuda),
+vista previa grande en el centro, fila inferior de docks (Escenas | Fuentes |
+Mezclador de audio | Transiciones de escena | Controles), barra de estado y
+docks extra (Chat, Widgets, VTuber, Directo, Invitados) desde Ver/Herramientas.
+Sin cuentas de pago ni claves. No es OBS nativo: no carga plugins binarios de
+OBS ni emite RTMP sin el relay local o sin OBS en tu PC.
 
 ## Cómo abrirla
 

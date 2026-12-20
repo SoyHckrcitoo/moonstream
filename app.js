@@ -316,12 +316,12 @@ $('btnRecord').addEventListener('click', () => {
     a.href = URL.createObjectURL(blob);
     a.download = 'moonstream-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + (mime.includes('mp4') ? '.mp4' : '.webm');
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $('btnRecord').textContent = '● Grabar'; $('btnRecord').classList.remove('recording');
+    $('btnRecord').textContent = 'Iniciar grabación'; $('btnRecord').classList.remove('recording');
     setStatus('Grabación descargada', true);
   };
   drawComposite(); drawTimer = setInterval(drawComposite, Math.round(1000 / rec.fps));
   recorder.start(1000);
-  $('btnRecord').textContent = '■ Parar y descargar'; $('btnRecord').classList.add('recording');
+  $('btnRecord').textContent = 'Detener grabación'; $('btnRecord').classList.add('recording');
   setStatus('Grabando…', true);
 });
 

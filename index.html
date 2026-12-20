@@ -8,258 +8,367 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="moon">🌙</span><div><strong>MoonStream</strong><small>Estudio gratuito de SoyHckrcitoo</small></div></div>
-  <div class="top-actions">
-    <span id="status" class="status">Sin iniciar</span>
-    <button id="btnOutput" class="ghost" title="Escena limpia a pantalla completa para capturar con OBS (Esc para salir)">Modo salida OBS</button>
-    <button id="btnYoutube" class="ghost">Salir a YouTube</button>
-    <button id="btnRecord" class="danger" disabled>● Grabar</button>
-    <span id="userChip" class="status"></span>
-    <button id="btnSettings" class="ghost">⚙ Ajustes</button>
-    <button id="btnLogout" class="ghost">Cerrar sesión</button>
+
+<!-- ===== Barra de menús tipo OBS ===== -->
+<nav class="menubar" id="menubar">
+  <div class="menu" data-menu="archivo"><button class="menu-title">Archivo</button>
+    <div class="menu-drop">
+      <button data-act="live">Iniciar transmisión</button>
+      <button data-act="record">Iniciar grabación</button>
+      <hr>
+      <button data-act="output">Modo salida OBS (pantalla limpia)</button>
+      <button data-act="youtube">Salir a YouTube…</button>
+      <hr>
+      <button data-act="settings">Ajustes</button>
+      <button data-act="logout">Salir</button>
+    </div>
   </div>
-</header>
-
-<main class="layout">
-  <section class="stage-wrap">
-    <div id="stage" class="stage layout-screen-cam">
-      <div id="empty" class="empty">
-        <h1>Tu estudio, sin pagar nada</h1>
-        <p>Pulsa «Iniciar estudio», comparte <b>pantalla completa con audio</b> y se oirán Discord y Roblox a la vez. Invita a tu amigo con el enlace y entrará con su cámara y micro.</p>
-      </div>
-      <div id="banner" class="banner hidden"></div>
-      <div id="widgetLayer" class="widget-layer"></div>
+  <div class="menu" data-menu="editar"><button class="menu-title">Editar</button>
+    <div class="menu-drop">
+      <button data-act="add-scene">Añadir escena</button>
+      <button data-act="add-source">Añadir fuente</button>
+      <hr>
+      <button data-dock="dockGuests">Invitados y banner…</button>
+      <button data-act="copy-link">Copiar enlace de invitado</button>
+      <hr>
+      <button data-act="settings">Ajustes</button>
     </div>
-
-    <div class="controls">
-      <button id="btnStart" class="primary">Iniciar estudio</button>
-      <button id="btnMic" disabled>Silenciar micro</button>
-      <button id="btnCam" disabled>Ocultar cámara</button>
-      <button id="btnScreen" disabled>Compartir pantalla + audio</button>
-      <button id="btnStopScreen" class="hidden">Dejar de compartir</button>
+  </div>
+  <div class="menu" data-menu="ver"><button class="menu-title">Ver</button>
+    <div class="menu-drop">
+      <button data-dock="dockChat">Chat del estudio</button>
+      <button data-dock="dockWidgets">Widgets / Plugins</button>
+      <button data-dock="dockVtuber">VTuber</button>
+      <button data-dock="dockLive">Directo (Twitch/Kick/YouTube)</button>
+      <button data-dock="dockGuests">Invitados y banner</button>
+      <hr>
+      <button data-act="studio">Modo estudio</button>
+      <button data-act="names">Mostrar / ocultar nombres</button>
+      <button data-act="output">Modo salida OBS</button>
     </div>
-
-    <div class="panel-row">
-      <div class="panel">
-        <h2>Escena</h2>
-        <div class="seg" id="layoutSeg">
-          <button data-layout="layout-solo-screen">Solo pantalla</button>
-          <button data-layout="layout-screen-cam" class="active">Pantalla + cámara</button>
-          <button data-layout="layout-grid">Grid</button>
-        </div>
-        <label class="check"><input type="checkbox" id="chkNames" checked> Mostrar nombres</label>
-        <label class="check"><input type="checkbox" id="chkHideCam"> Ocultar mi cámara de la escena</label>
-      </div>
-
-      <div class="panel">
-        <h2>Banner</h2>
-        <input id="bannerText" type="text" maxlength="90" placeholder="Ej.: Jugando historias de terror en Roblox">
-        <div class="row">
-          <button id="btnBanner">Mostrar</button>
-          <button id="btnBannerOff" class="ghost">Ocultar</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2>Invitados</h2>
-        <p id="roleInfo" class="muted">Crea tu sala y pasa el enlace a tu amigo.</p>
-        <div class="row">
-          <button id="btnRoom">Crear sala</button>
-          <button id="btnCopy" class="ghost" disabled>Copiar enlace</button>
-        </div>
-        <input id="roomLink" type="text" readonly placeholder="El enlace de invitado saldrá aquí">
-      </div>
+  </div>
+  <div class="menu" data-menu="perfil"><button class="menu-title">Perfil</button>
+    <div class="menu-drop">
+      <button data-act="settings">Ajustes del perfil…</button>
+      <hr>
+      <button data-act="logout">Cerrar sesión</button>
     </div>
-    <div class="panel obs-panel">
-      <h2>OBS web: escenas y fuentes</h2>
-      <div class="obs-grid">
-        <div>
-          <h3>Escenas <small class="muted">(teclas 1-9)</small></h3>
-          <div id="sceneList"></div>
-          <div class="row wrap">
-            <button id="btnAddScene" class="primary">+ Escena</button>
-            <label>Transición
-              <select id="transitionSel"><option value="cut">Corte</option><option value="fade">Fundido</option><option value="slide">Deslizar</option></select></label>
-            <label class="check"><input type="checkbox" id="chkStudio"> Modo estudio</label>
-          </div>
-          <div id="studioBox" class="hidden">
-            <h3>Vista previa</h3>
-            <div id="previewStage" class="preview-stage"></div>
-            <button id="btnTransition" class="primary" style="margin-top:8px">⇄ Transición (T)</button>
-            <p class="muted">Arriba está el programa (lo que se ve/graba). Elige escena para preparar la previa y pulsa Transición.</p>
-          </div>
+  </div>
+  <div class="menu" data-menu="coleccion"><button class="menu-title">Colección de escenas</button>
+    <div class="menu-drop" id="menuScenes">
+      <button data-act="add-scene">Nueva escena</button>
+      <hr>
+    </div>
+  </div>
+  <div class="menu" data-menu="herramientas"><button class="menu-title">Herramientas</button>
+    <div class="menu-drop">
+      <button data-dock="dockWidgets">Widgets Streamlabs / StreamElements</button>
+      <button data-dock="dockVtuber">VTuber</button>
+      <button data-dock="dockLive">Multistream Twitch/Kick/YouTube</button>
+      <hr>
+      <button data-act="youtube">Salir a YouTube…</button>
+      <button data-act="output">Modo salida OBS</button>
+    </div>
+  </div>
+  <div class="menu" data-menu="ayuda"><button class="menu-title">Ayuda</button>
+    <div class="menu-drop">
+      <button data-act="about">Acerca de MoonStream</button>
+      <button data-act="keys">Atajos de teclado</button>
+      <button data-act="youtube">Cómo salir a YouTube</button>
+    </div>
+  </div>
+  <span class="menubar-right"><span id="userChip" class="user-chip"></span></span>
+</nav>
+
+<!-- ===== Vista previa (programa) + chat acoplado ===== -->
+<div class="preview-area">
+  <div class="preview-main">
+    <div id="studioBox" class="studio-box hidden">
+      <div class="preview-label">Vista previa</div>
+      <div id="previewStage" class="preview-stage"></div>
+      <button id="btnTransition" class="primary">Transición (T)</button>
+    </div>
+    <div class="program-wrap">
+      <div class="preview-label program-label hidden" id="programLabel">Programa</div>
+      <div id="stage" class="stage layout-screen-cam">
+        <div id="empty" class="empty">
+          <h1>MoonStream</h1>
+          <p>Pulsa «Iniciar estudio» en Controles, comparte <b>pantalla completa con audio</b> y se oirán Discord y Roblox a la vez. Invita a tu amigo con el enlace (Editar → Invitados y banner).</p>
         </div>
-        <div>
-          <h3>Fuentes de <span id="sourceSceneName"></span></h3>
-          <div id="sourceList"></div>
-          <div class="row wrap">
-            <select id="sourceType">
-              <option value="camera">Cámara</option><option value="screen">Pantalla + audio</option>
-              <option value="guest">Invitado</option><option value="image">Imagen</option>
-              <option value="media">Vídeo / multimedia</option><option value="text">Texto</option>
-              <option value="color">Color / fondo</option><option value="widget">Widget por URL</option>
-              <option value="chat">Chat integrado</option><option value="alerts">Alertas integradas</option><option value="vtuber">VTuber</option>
-            </select>
-            <button id="btnAddSource" class="primary">+ Añadir fuente</button>
-          </div>
-          <p id="obsMsg" class="muted"></p>
-        </div>
-        <div>
-          <h3>Propiedades</h3>
-          <div id="propsBox"></div>
-        </div>
-        <div>
-          <h3>Mezclador de audio</h3>
-          <div id="mixerList"></div>
-          <h3 style="margin-top:14px">Grabación</h3>
-          <div class="grid-form">
-            <label>Resolución <select id="recRes">
-              <option value="854x480">480p</option><option value="1280x720" selected>720p</option>
-              <option value="1920x1080">1080p</option></select></label>
-            <label>FPS <select id="recFps"><option>24</option><option selected>30</option><option>60</option></select></label>
-            <label>Bitrate Mbps <input id="recBitrate" type="text" inputmode="numeric" value="6"></label>
-          </div>
-          <p class="muted">La grabación compone la escena activa. Los widgets por URL (iframes) no salen en la grabación por seguridad del navegador; en Modo salida OBS capturado con OBS sí.</p>
-        </div>
+        <div id="banner" class="banner hidden"></div>
+        <div id="widgetLayer" class="widget-layer"></div>
       </div>
     </div>
-    <div class="panel vtuber-panel">
-      <h2>VTuber</h2>
-      <p class="muted">Avatar 2D propio con seguimiento facial real (MediaPipe, gratis) si tu cámara está iniciada; si no carga, la boca se mueve con tu micrófono y parpadea solo. Añádelo a la escena como fuente <b>VTuber</b> (arriba, en Fuentes) y colócalo con posición/tamaño como cualquier fuente. Fondo transparente, sale en la grabación y en Modo salida OBS. Es tracking 2D, no un 3D tipo VTube Studio completo.</p>
-      <div class="row wrap">
-        <button data-expr="normal">😐 Normal (F1)</button>
-        <button data-expr="feliz">😊 Feliz (F2)</button>
-        <button data-expr="sorprendido">😲 Sorprendido (F3)</button>
-        <button data-expr="enfadado">😠 Enfadado (F4)</button>
-      </div>
-      <div class="grid-form">
-        <label>Avatar
-          <select id="vtPreset">
-            <option value="luna">Luna (morado)</option><option value="noche">Noche (negro)</option>
-            <option value="rosa">Rosa</option><option value="azul">Azul</option>
-          </select></label>
-        <label>Pelo <input id="vtHair" type="color"></label>
-        <label>Ojos <input id="vtEyes" type="color"></label>
-        <label>Ropa <input id="vtClothes" type="color"></label>
-        <label>Sensibilidad boca <input id="vtSens" type="range" min="30" max="220" value="100"></label>
-        <label>Tu PNG como avatar <input id="vtPngFile" type="file" accept="image/png,image/*"></label>
-        <label class="check"><input type="checkbox" id="vtUsePng"> Usar mi PNG (boca animada simple)</label>
-        <label class="check"><input type="checkbox" id="vtTracking" checked> Seguimiento facial (desactívalo si va lento)</label>
-        <label class="check"><input type="checkbox" id="vtHideCam"> Ocultar mi cámara real y usar solo VTuber</label>
-      </div>
-      <p id="vtStatus" class="muted"></p>
-    </div>
-    <div class="panel live-panel">
-      <h2>Directo: Twitch, Kick, YouTube o todo a la vez</h2>
-      <p class="muted">La verdad: un navegador no puede enviar RTMP solo. MoonStream manda tu escena a un <b>relay local gratuito</b> en tu PC (carpeta <b>relay</b>, con ffmpeg) y él la reenvía a las plataformas activadas a la vez. Tus claves se guardan solo en este navegador y viajan solo a tu PC (<code>127.0.0.1</code>): <b>nunca las compartas ni las subas a GitHub</b>.</p>
-      <div id="liveDests"></div>
-      <div class="row wrap" style="margin-top:10px">
-        <button id="btnLive" class="danger">🔴 Iniciar directo</button>
-        <span id="liveClock" class="live-clock"></span>
-      </div>
-      <p id="liveMsg" class="muted">Antes de emitir: instala Node.js y ffmpeg (Windows: <code>winget install Gyan.FFmpeg</code>), ejecuta <b>relay/iniciar-relay.bat</b> y deja la ventana abierta. Resolución, fps y bitrate salen del panel de grabación de arriba; en un portátil justo usa 720p y 3000-4500 kbps. Cada plataforma suma subida: 3 destinos a 4500 kbps ≈ 14 Mbps de subida.</p>
-      <p class="muted"><b>Alternativa sin relay:</b> OBS en tu PC con el plugin gratuito <b>obs-multi-rtmp</b>, capturando MoonStream en <b>Modo salida OBS</b> y emitiendo desde OBS a Twitch/Kick/YouTube a la vez.</p>
-    </div>
-    <div class="panel plugins">
-      <h2>Plugins / Widgets (Streamlabs y StreamElements)</h2>
-      <p class="muted">Pega la URL de cualquier widget de Streamlabs o StreamElements (en su panel: «Copy URL» / fuente de navegador) y saldrá sobre tu escena, como en OBS. Ojo: los widgets externos por URL se ven en el estudio, pero <b>no salen en la grabación</b> porque el navegador no deja capturar iframes de otra web por seguridad. Las copias integradas de abajo sí salen en la grabación.</p>
-      <div class="grid-form">
-        <label>Tipo
-          <select id="widgetPreset">
-            <option value="alert-box">Alert Box</option><option value="chat-box">Chat Box</option>
-            <option value="event-list">Event List</option><option value="follower-goal">Follower Goal</option>
-            <option value="donation-goal">Donation Goal</option><option value="stream-labels">Stream Labels</option>
-            <option value="now-playing">Now Playing</option><option value="countdown">Countdown</option>
-            <option value="poll">Poll</option><option value="leaderboard">Leaderboard</option>
-            <option value="sponsor-banner">Sponsor Banner</option><option value="credits">Credits</option>
-            <option value="custom">Personalizado</option>
-          </select></label>
-        <label>Nombre <input id="widgetName" type="text" placeholder="Ej.: Alertas"></label>
-        <label class="wide">URL del widget <input id="widgetUrl" type="text" placeholder="https://streamlabs.com/alert-box/v3/… o https://streamelements.com/overlay/…"></label>
-        <label>Posición
-          <select id="widgetPos">
-            <option>top-left</option><option>top-center</option><option>top-right</option>
-            <option>center</option><option>bottom-left</option><option>bottom-center</option><option>bottom-right</option>
-          </select></label>
-        <label>Tamaño <input id="widgetScale" type="range" min="50" max="200" value="100"></label>
-        <label>Opacidad <input id="widgetOpacity" type="range" min="10" max="100" value="100"></label>
-      </div>
-      <div class="row"><button id="btnAddWidget" class="primary">Añadir widget por URL</button></div>
-      <p id="widgetMsg" class="muted"></p>
-      <div id="widgetList"></div>
+  </div>
 
-      <h2 style="margin-top:18px">Copias integradas (sin cuenta, salen en la grabación)</h2>
-      <div class="grid-form">
-        <label>Nombre para alertas <input id="alertName" type="text" placeholder="Ej.: Ian"></label>
-        <label>Cantidad donación <input id="alertAmount" type="text" placeholder="5 €"></label>
-        <label class="check"><input type="checkbox" id="chkAlertSound" checked> Sonido en alertas</label>
-      </div>
-      <div class="row wrap">
-        <button id="btnAlertFollower">💜 Alerta seguidor</button>
-        <button id="btnAlertSub">⭐ Alerta suscriptor</button>
-        <button id="btnAlertDonation">💸 Alerta donación</button>
-        <button id="btnBuiltinEvents">Lista de eventos</button>
-        <button id="btnBuiltinChat">Chat overlay</button>
-      </div>
-      <div class="grid-form">
-        <label>Meta: título <input id="goalLabel" type="text" placeholder="Meta de seguidores"></label>
-        <label>Meta: actual <input id="goalCurrent" type="text" inputmode="numeric" placeholder="50"></label>
-        <label>Meta: objetivo <input id="goalTarget" type="text" inputmode="numeric" placeholder="100"></label>
-        <label>Cuenta atrás: texto <input id="countdownLabel" type="text" placeholder="Empezamos en"></label>
-        <label>Cuenta atrás: minutos <input id="countdownMin" type="text" inputmode="numeric" placeholder="5"></label>
-        <label>Encuesta: pregunta <input id="pollQuestion" type="text" placeholder="¿Qué jugamos?"></label>
-        <label>Encuesta: opciones (comas) <input id="pollOptions" type="text" placeholder="Roblox, Minecraft"></label>
-        <label>Último seguidor <input id="labelFollower" type="text"></label>
-        <label>Último suscriptor <input id="labelSubscriber" type="text"></label>
-        <label>Último donante <input id="labelDonor" type="text"></label>
-        <label>Now Playing: canción <input id="npSong" type="text"></label>
-        <label>Now Playing: artista <input id="npArtist" type="text"></label>
-      </div>
-      <div class="row wrap">
-        <button id="btnGoal">Poner meta</button>
-        <button id="btnCountdown">Poner cuenta atrás</button>
-        <button id="btnPoll">Poner encuesta</button>
-        <button id="btnLabels">Poner etiquetas</button>
-        <button id="btnNowPlaying">Poner Now Playing</button>
-      </div>
-      <p class="muted">Las copias integradas son manuales/de prueba: sin conectar tu cuenta de YouTube/Twitch no detectan seguidores reales solos. Para eso, pega arriba la URL real de tu widget de Streamlabs/StreamElements.</p>
-    </div>
-  </section>
-
-  <aside class="side">
-    <div class="panel grow">
-      <h2>Chat del estudio</h2>
+  <aside class="dock dock-chat" id="dockChat">
+    <div class="dock-head">Chat del estudio <button class="dock-close" data-close="dockChat" title="Cerrar dock">✕</button></div>
+    <div class="dock-body chat-body">
       <div id="chat" class="chat"></div>
       <div class="row">
         <input id="chatInput" type="text" maxlength="300" placeholder="Escribe un mensaje…">
         <button id="btnChat">Enviar</button>
       </div>
     </div>
-    <div class="panel">
-      <h2>Para que se oiga tu amigo</h2>
-      <ol class="steps">
-        <li>Comparte <b>pantalla completa</b>, no una ventana.</li>
-        <li>Marca <b>Compartir audio</b> en el selector del navegador.</li>
-        <li>Pon Roblox delante y usa auriculares.</li>
-      </ol>
-      <p class="muted">Así entra el audio de todo el escritorio: Discord y Roblox juntos. En Brave/Chrome de Windows funciona; si no sale la casilla de audio, que tu amigo entre por el enlace de invitado.</p>
-    </div>
   </aside>
-</main>
+</div>
+
+<!-- ===== Fila de docks OBS ===== -->
+<div class="dock-row">
+  <section class="dock" id="dockScenes">
+    <div class="dock-head">Escenas</div>
+    <div class="dock-body">
+      <div id="sceneList" class="obs-list"></div>
+      <div class="dock-tools">
+        <button id="btnAddScene" title="Añadir escena">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="dock" id="dockSources">
+    <div class="dock-head">Fuentes <span class="dock-sub">— <span id="sourceSceneName"></span></span></div>
+    <div class="dock-body">
+      <div id="sourceList" class="obs-list"></div>
+      <div class="row">
+        <select id="sourceType">
+          <option value="camera">Cámara</option><option value="screen">Pantalla + audio</option>
+          <option value="guest">Invitado</option><option value="image">Imagen</option>
+          <option value="media">Vídeo / multimedia</option><option value="text">Texto</option>
+          <option value="color">Color / fondo</option><option value="widget">Widget por URL</option>
+          <option value="chat">Chat integrado</option><option value="alerts">Alertas integradas</option><option value="vtuber">VTuber</option>
+        </select>
+        <button id="btnAddSource" title="Añadir fuente">+</button>
+      </div>
+      <p id="obsMsg" class="muted"></p>
+      <div class="dock-sep">Propiedades</div>
+      <div id="propsBox"></div>
+    </div>
+  </section>
+
+  <section class="dock" id="dockMixer">
+    <div class="dock-head">Mezclador de audio</div>
+    <div class="dock-body">
+      <div id="mixerList"></div>
+      <div class="dock-sep">Estudio</div>
+      <button id="btnStart" class="primary wide">Iniciar estudio</button>
+      <div class="row wrap">
+        <button id="btnMic" disabled>Silenciar micro</button>
+        <button id="btnCam" disabled>Ocultar cámara</button>
+      </div>
+      <div class="row wrap">
+        <button id="btnScreen" disabled>Compartir pantalla + audio</button>
+        <button id="btnStopScreen" class="hidden">Dejar de compartir</button>
+      </div>
+      <div class="dock-sep">Escena rápida</div>
+      <div class="seg" id="layoutSeg">
+        <button data-layout="layout-solo-screen">Solo pantalla</button>
+        <button data-layout="layout-screen-cam" class="active">Pantalla + cámara</button>
+        <button data-layout="layout-grid">Grid</button>
+      </div>
+      <label class="check"><input type="checkbox" id="chkNames" checked> Mostrar nombres</label>
+      <label class="check"><input type="checkbox" id="chkHideCam"> Ocultar mi cámara de la escena</label>
+    </div>
+  </section>
+
+  <section class="dock" id="dockTransitions">
+    <div class="dock-head">Transiciones de escena</div>
+    <div class="dock-body">
+      <label class="fld">Transición
+        <select id="transitionSel"><option value="cut">Corte</option><option value="fade">Fundido</option><option value="slide">Deslizar</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="chkStudio"> Modo estudio</label>
+      <div class="dock-sep">Grabación</div>
+      <div class="grid-form">
+        <label>Resolución <select id="recRes">
+          <option value="854x480">480p</option><option value="1280x720" selected>720p</option>
+          <option value="1920x1080">1080p</option></select></label>
+        <label>FPS <select id="recFps"><option>24</option><option selected>30</option><option>60</option></select></label>
+        <label>Bitrate Mbps <input id="recBitrate" type="text" inputmode="numeric" value="6"></label>
+      </div>
+      <p class="muted">La grabación compone la escena activa. Los widgets por URL (iframes) no salen en la grabación por seguridad del navegador; en Modo salida OBS capturado con OBS sí.</p>
+    </div>
+  </section>
+
+  <section class="dock" id="dockControls">
+    <div class="dock-head">Controles</div>
+    <div class="dock-body controls-body">
+      <button id="btnLive" class="control-btn">Iniciar transmisión</button>
+      <button id="btnRecord" class="control-btn" disabled>Iniciar grabación</button>
+      <button id="btnStudioMode" class="control-btn">Modo estudio</button>
+      <button id="btnOutput" class="control-btn" title="Escena limpia a pantalla completa para capturar con OBS (Esc para salir)">Modo salida OBS</button>
+      <button id="btnYoutube" class="control-btn">Salir a YouTube</button>
+      <button id="btnSettings" class="control-btn">Ajustes</button>
+      <button id="btnLogout" class="control-btn">Salir</button>
+      <span id="liveClock" class="live-clock"></span>
+    </div>
+  </section>
+</div>
+
+<!-- ===== Barra de estado ===== -->
+<footer class="statusbar">
+  <span id="status" class="status">Sin iniciar</span>
+  <span class="sb-sep"></span>
+  <span id="sbLive" title="Tiempo de transmisión">🔴 00:00:00</span>
+  <span id="sbRec" title="Tiempo de grabación">⏺ 00:00:00</span>
+  <span class="sb-sep"></span>
+  <span id="sbFps" title="Fotogramas por segundo de la interfaz">-- fps</span>
+  <span id="sbCpu" title="Carga estimada de la interfaz">CPU --%</span>
+  <span id="sbBitrate" title="Bitrate de grabación/directo configurado">-- kbps</span>
+  <span class="sb-right" id="sbRes">1280×720</span>
+</footer>
+
+<!-- ===== Docks flotantes (Ver / Herramientas) ===== -->
+<section class="dock float-dock hidden" id="dockGuests">
+  <div class="dock-head">Invitados y banner <button class="dock-close" data-close="dockGuests">✕</button></div>
+  <div class="dock-body">
+    <div class="dock-sep">Invitados</div>
+    <p id="roleInfo" class="muted">Crea tu sala y pasa el enlace a tu amigo.</p>
+    <div class="row">
+      <button id="btnRoom">Crear sala</button>
+      <button id="btnCopy" disabled>Copiar enlace</button>
+    </div>
+    <input id="roomLink" type="text" readonly placeholder="El enlace de invitado saldrá aquí">
+    <div class="dock-sep">Banner</div>
+    <input id="bannerText" type="text" maxlength="90" placeholder="Ej.: Jugando historias de terror en Roblox">
+    <div class="row">
+      <button id="btnBanner">Mostrar</button>
+      <button id="btnBannerOff">Ocultar</button>
+    </div>
+    <div class="dock-sep">Para que se oiga tu amigo</div>
+    <ol class="steps">
+      <li>Comparte <b>pantalla completa</b>, no una ventana.</li>
+      <li>Marca <b>Compartir audio</b> en el selector del navegador.</li>
+      <li>Pon Roblox delante y usa auriculares.</li>
+    </ol>
+    <p class="muted">Así entra el audio de todo el escritorio: Discord y Roblox juntos. En Brave/Chrome de Windows funciona; si no sale la casilla de audio, que tu amigo entre por el enlace de invitado.</p>
+  </div>
+</section>
+
+<section class="dock float-dock hidden" id="dockVtuber">
+  <div class="dock-head">VTuber <button class="dock-close" data-close="dockVtuber">✕</button></div>
+  <div class="dock-body">
+    <p class="muted">Avatar 2D propio con seguimiento facial real (MediaPipe, gratis) si tu cámara está iniciada; si no carga, la boca se mueve con tu micrófono y parpadea solo. Añádelo a la escena como fuente <b>VTuber</b> y colócalo con posición/tamaño como cualquier fuente. Fondo transparente, sale en la grabación y en Modo salida OBS. Es tracking 2D, no un 3D tipo VTube Studio completo.</p>
+    <div class="row wrap">
+      <button data-expr="normal">😐 Normal (F1)</button>
+      <button data-expr="feliz">😊 Feliz (F2)</button>
+      <button data-expr="sorprendido">😲 Sorprendido (F3)</button>
+      <button data-expr="enfadado">😠 Enfadado (F4)</button>
+    </div>
+    <div class="grid-form">
+      <label>Avatar
+        <select id="vtPreset">
+          <option value="luna">Luna (morado)</option><option value="noche">Noche (negro)</option>
+          <option value="rosa">Rosa</option><option value="azul">Azul</option>
+        </select></label>
+      <label>Pelo <input id="vtHair" type="color"></label>
+      <label>Ojos <input id="vtEyes" type="color"></label>
+      <label>Ropa <input id="vtClothes" type="color"></label>
+      <label>Sensibilidad boca <input id="vtSens" type="range" min="30" max="220" value="100"></label>
+      <label>Tu PNG como avatar <input id="vtPngFile" type="file" accept="image/png,image/*"></label>
+      <label class="check"><input type="checkbox" id="vtUsePng"> Usar mi PNG (boca animada simple)</label>
+      <label class="check"><input type="checkbox" id="vtTracking" checked> Seguimiento facial (desactívalo si va lento)</label>
+      <label class="check"><input type="checkbox" id="vtHideCam"> Ocultar mi cámara real y usar solo VTuber</label>
+    </div>
+    <p id="vtStatus" class="muted"></p>
+  </div>
+</section>
+
+<section class="dock float-dock hidden" id="dockLive">
+  <div class="dock-head">Directo: Twitch, Kick, YouTube o todo a la vez <button class="dock-close" data-close="dockLive">✕</button></div>
+  <div class="dock-body">
+    <p class="muted">La verdad: un navegador no puede enviar RTMP solo. MoonStream manda tu escena a un <b>relay local gratuito</b> en tu PC (carpeta <b>relay</b>, con ffmpeg) y él la reenvía a las plataformas activadas a la vez. Tus claves se guardan solo en este navegador y viajan solo a tu PC (<code>127.0.0.1</code>): <b>nunca las compartas ni las subas a GitHub</b>. El botón «Iniciar transmisión» está en Controles.</p>
+    <div id="liveDests"></div>
+    <p id="liveMsg" class="muted">Antes de emitir: instala Node.js y ffmpeg (Windows: <code>winget install Gyan.FFmpeg</code>), ejecuta <b>relay/iniciar-relay.bat</b> y deja la ventana abierta. Resolución, fps y bitrate salen del dock de Transiciones; en un portátil justo usa 720p y 3000-4500 kbps. Cada plataforma suma subida: 3 destinos a 4500 kbps ≈ 14 Mbps de subida.</p>
+    <p class="muted"><b>Alternativa sin relay:</b> OBS en tu PC con el plugin gratuito <b>obs-multi-rtmp</b>, capturando MoonStream en <b>Modo salida OBS</b> y emitiendo desde OBS a Twitch/Kick/YouTube a la vez.</p>
+  </div>
+</section>
+
+<section class="dock float-dock hidden" id="dockWidgets">
+  <div class="dock-head">Plugins / Widgets (Streamlabs y StreamElements) <button class="dock-close" data-close="dockWidgets">✕</button></div>
+  <div class="dock-body">
+    <p class="muted">Pega la URL de cualquier widget de Streamlabs o StreamElements (en su panel: «Copy URL» / fuente de navegador) y saldrá sobre tu escena, como en OBS. Ojo: los widgets externos por URL se ven en el estudio, pero <b>no salen en la grabación</b> porque el navegador no deja capturar iframes de otra web por seguridad. Las copias integradas de abajo sí salen en la grabación.</p>
+    <div class="grid-form">
+      <label>Tipo
+        <select id="widgetPreset">
+          <option value="alert-box">Alert Box</option><option value="chat-box">Chat Box</option>
+          <option value="event-list">Event List</option><option value="follower-goal">Follower Goal</option>
+          <option value="donation-goal">Donation Goal</option><option value="stream-labels">Stream Labels</option>
+          <option value="now-playing">Now Playing</option><option value="countdown">Countdown</option>
+          <option value="poll">Poll</option><option value="leaderboard">Leaderboard</option>
+          <option value="sponsor-banner">Sponsor Banner</option><option value="credits">Credits</option>
+          <option value="custom">Personalizado</option>
+        </select></label>
+      <label>Nombre <input id="widgetName" type="text" placeholder="Ej.: Alertas"></label>
+      <label class="wide">URL del widget <input id="widgetUrl" type="text" placeholder="https://streamlabs.com/alert-box/v3/… o https://streamelements.com/overlay/…"></label>
+      <label>Posición
+        <select id="widgetPos">
+          <option>top-left</option><option>top-center</option><option>top-right</option>
+          <option>center</option><option>bottom-left</option><option>bottom-center</option><option>bottom-right</option>
+        </select></label>
+      <label>Tamaño <input id="widgetScale" type="range" min="50" max="200" value="100"></label>
+      <label>Opacidad <input id="widgetOpacity" type="range" min="10" max="100" value="100"></label>
+    </div>
+    <div class="row"><button id="btnAddWidget" class="primary">Añadir widget por URL</button></div>
+    <p id="widgetMsg" class="muted"></p>
+    <div id="widgetList"></div>
+
+    <div class="dock-sep">Copias integradas (sin cuenta, salen en la grabación)</div>
+    <div class="grid-form">
+      <label>Nombre para alertas <input id="alertName" type="text" placeholder="Ej.: Ian"></label>
+      <label>Cantidad donación <input id="alertAmount" type="text" placeholder="5 €"></label>
+      <label class="check"><input type="checkbox" id="chkAlertSound" checked> Sonido en alertas</label>
+    </div>
+    <div class="row wrap">
+      <button id="btnAlertFollower">💜 Alerta seguidor</button>
+      <button id="btnAlertSub">⭐ Alerta suscriptor</button>
+      <button id="btnAlertDonation">💸 Alerta donación</button>
+      <button id="btnBuiltinEvents">Lista de eventos</button>
+      <button id="btnBuiltinChat">Chat overlay</button>
+    </div>
+    <div class="grid-form">
+      <label>Meta: título <input id="goalLabel" type="text" placeholder="Meta de seguidores"></label>
+      <label>Meta: actual <input id="goalCurrent" type="text" inputmode="numeric" placeholder="50"></label>
+      <label>Meta: objetivo <input id="goalTarget" type="text" inputmode="numeric" placeholder="100"></label>
+      <label>Cuenta atrás: texto <input id="countdownLabel" type="text" placeholder="Empezamos en"></label>
+      <label>Cuenta atrás: minutos <input id="countdownMin" type="text" inputmode="numeric" placeholder="5"></label>
+      <label>Encuesta: pregunta <input id="pollQuestion" type="text" placeholder="¿Qué jugamos?"></label>
+      <label>Encuesta: opciones (comas) <input id="pollOptions" type="text" placeholder="Roblox, Minecraft"></label>
+      <label>Último seguidor <input id="labelFollower" type="text"></label>
+      <label>Último suscriptor <input id="labelSubscriber" type="text"></label>
+      <label>Último donante <input id="labelDonor" type="text"></label>
+      <label>Now Playing: canción <input id="npSong" type="text"></label>
+      <label>Now Playing: artista <input id="npArtist" type="text"></label>
+    </div>
+    <div class="row wrap">
+      <button id="btnGoal">Poner meta</button>
+      <button id="btnCountdown">Poner cuenta atrás</button>
+      <button id="btnPoll">Poner encuesta</button>
+      <button id="btnLabels">Poner etiquetas</button>
+      <button id="btnNowPlaying">Poner Now Playing</button>
+    </div>
+    <p class="muted">Las copias integradas son manuales/de prueba: sin conectar tu cuenta de YouTube/Twitch no detectan seguidores reales solos. Para eso, pega arriba la URL real de tu widget de Streamlabs/StreamElements.</p>
+  </div>
+</section>
 
 <dialog id="youtubeDialog">
   <h2>Salir a YouTube: la verdad</h2>
   <p>Una web sola <b>no puede emitir directo a YouTube</b>. YouTube recibe el directo por RTMP y eso necesita un servidor que convierta tu vídeo a RTMP, o un programa como OBS en tu PC.</p>
   <p><b>Opciones gratis reales:</b></p>
   <ul>
-    <li>Graba aquí con «Grabar» y sube el archivo a YouTube.</li>
-    <li>Usa OBS en tu PC capturando esta ventana y emite a YouTube desde OBS. Pulsa antes <b>«Modo salida OBS»</b> (arriba): la escena queda limpia a pantalla completa, con tus widgets por URL visibles, sin paneles ni botones. Sal con <b>Esc</b>.</li>
-    <li>Usar el <b>panel Directo</b> de MoonStream con su relay local gratuito (carpeta <b>relay</b> + ffmpeg): emite a Twitch, Kick y YouTube a la vez desde aquí.</li>
+    <li>Graba aquí y sube el archivo a YouTube.</li>
+    <li>Usa OBS en tu PC capturando esta ventana y emite a YouTube desde OBS. Pulsa antes <b>«Modo salida OBS»</b>: la escena queda limpia a pantalla completa, con tus widgets por URL visibles, sin paneles ni botones. Sal con <b>Esc</b>.</li>
+    <li>Usar el <b>dock Directo</b> de MoonStream con su relay local gratuito (carpeta <b>relay</b> + ffmpeg): emite a Twitch, Kick y YouTube a la vez desde aquí.</li>
     <li>OBS con el plugin gratuito <b>obs-multi-rtmp</b> capturando el Modo salida OBS, para multistream sin relay.</li>
   </ul>
   <p class="muted">MoonStream no te promete un botón mágico de directo sin relay ni OBS, porque RTMP desde el navegador solo no existe.</p>
   <button id="btnCloseYoutube" class="primary">Entendido</button>
+</dialog>
+
+<dialog id="aboutDialog">
+  <h2>Acerca de MoonStream</h2>
+  <p>Estudio web gratuito de SoyHckrcitoo con aspecto y flujo tipo OBS Studio: escenas, fuentes, mezclador, transiciones, modo estudio, widgets de Streamlabs/StreamElements, VTuber, invitados y multistream con relay local.</p>
+  <p class="muted">No es OBS nativo: no carga plugins binarios de OBS (.dll) ni emite RTMP sin el relay local o sin OBS en tu PC.</p>
+  <button id="btnCloseAbout" class="primary">Cerrar</button>
 </dialog>
 
 <button id="btnExitOutput" class="exit-output" title="Salir del modo salida (Esc)">✕ Salir</button>
@@ -271,5 +380,6 @@
 <script src="live.js"></script>
 <script src="settings.js"></script>
 <script src="vtuber.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
