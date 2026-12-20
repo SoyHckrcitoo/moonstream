@@ -59,12 +59,14 @@ function addSource(id, stream, name, kind, mine) {
   }
   sources.set(id, src);
   refreshStageClass();
+  if (window.MoonOBS) window.MoonOBS.onLiveChange();
   return src;
 }
 
 function removeSource(id) {
   const s = sources.get(id); if (!s) return;
   s.tile.remove(); sources.delete(id); refreshStageClass();
+  if (window.MoonOBS) window.MoonOBS.onLiveChange();
 }
 
 function refreshStageClass() {
@@ -255,6 +257,7 @@ function joinAsGuest() {
 /* ---------- Grabación local (canvas + mezcla de audio) ---------- */
 function drawComposite() {
   const c = $('recordCanvas'), ctx = c.getContext('2d');
+  if (window.MoonOBS) { window.MoonOBS.draw(ctx, c.width, c.height); return; }
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
   const list = [...sources.values()].filter((s) => s.video.readyState >= 2);
   const screen = list.find((s) => s.kind === 'screen');
@@ -293,7 +296,9 @@ function drawComposite() {
 $('btnRecord').addEventListener('click', () => {
   if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
   ensureAudio();
-  const canvasStream = $('recordCanvas').captureStream(30);
+  const rec = window.MoonOBS ? window.MoonOBS.recSettings() : { width: 1280, height: 720, fps: 30, bitrate: 6000000 };
+  $('recordCanvas').width = rec.width; $('recordCanvas').height = rec.height;
+  const canvasStream = $('recordCanvas').captureStream(rec.fps);
   const mixed = new MediaStream([
     ...canvasStream.getVideoTracks(),
     ...recordDest.stream.getAudioTracks()
@@ -301,7 +306,7 @@ $('btnRecord').addEventListener('click', () => {
   recordChunks = [];
   const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
     ? 'video/webm;codecs=vp9,opus' : 'video/webm';
-  recorder = new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 6000000 });
+  recorder = new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: rec.bitrate });
   recorder.ondataavailable = (e) => { if (e.data.size) recordChunks.push(e.data); };
   recorder.onstop = () => {
     clearInterval(drawTimer);
@@ -313,7 +318,7 @@ $('btnRecord').addEventListener('click', () => {
     $('btnRecord').textContent = '● Grabar'; $('btnRecord').classList.remove('recording');
     setStatus('Grabación descargada', true);
   };
-  drawComposite(); drawTimer = setInterval(drawComposite, 33);
+  drawComposite(); drawTimer = setInterval(drawComposite, Math.round(1000 / rec.fps));
   recorder.start(1000);
   $('btnRecord').textContent = '■ Parar y descargar'; $('btnRecord').classList.add('recording');
   setStatus('Grabando…', true);
@@ -343,3 +348,10 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement) document.body.classList.remove('output');
 });
+
+/* API para obs.js (escenas/fuentes/mezclador) */
+window.MoonApp = {
+  sources, ensureAudio,
+  audioCtx: () => audioCtx,
+  recordDest: () => recordDest
+};

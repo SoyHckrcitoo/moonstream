@@ -115,3 +115,42 @@ body.output .tile .vol{display:none}
 .exit-output{display:none}
 body.output .exit-output{display:block;position:fixed;top:10px;right:10px;z-index:50;opacity:0;transition:opacity .2s}
 body.output .exit-output:hover,body.output .exit-output:focus{opacity:1}
+
+/* OBS web: escenas y fuentes */
+.obs-panel{margin-top:12px}
+.obs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.obs-grid h3{margin:4px 0 10px;font-size:14px}
+.obs-row{display:flex;gap:5px;align-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:6px}
+.obs-row.program{border-color:var(--danger)}
+.obs-row.preview{border-color:var(--ok)}
+.obs-row.selected{border-color:var(--accent)}
+.obs-row .obs-name{flex:1;text-align:left;background:transparent;border:none;padding:4px 2px;font-weight:600}
+.obs-row button{padding:4px 8px;font-size:13px}
+.obs-row small{color:var(--muted)}
+.scene-layer{position:absolute;inset:0;z-index:2}
+.stage.obs-mode .tile{border:none!important;border-radius:0}
+.scene-item{position:absolute;overflow:hidden;transform-origin:center}
+.scene-item img,.scene-item video,.scene-item iframe{width:100%;height:100%;object-fit:cover;display:block;border:0;background:transparent}
+.scene-item.type-screen video{object-fit:contain;background:#000}
+.scene-item.selected{outline:2px dashed var(--accent);outline-offset:-2px}
+.scene-ph{width:100%;height:100%;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;background:#1a1620;color:var(--muted);font-weight:600;text-align:center;padding:10px}
+.scene-ph small{font-weight:400}
+.scene-text{color:#fff;font-weight:800;text-shadow:0 2px 10px rgba(0,0,0,.85);line-height:1.15;padding:6px}
+.scene-chat{background:rgba(18,14,24,.88);border:1px solid var(--accent);border-radius:10px;padding:12px;height:100%;overflow:hidden;font-size:15px;line-height:1.6}
+.preview-stage{position:relative;background:#000;border:2px solid var(--ok);border-radius:10px;aspect-ratio:16/9;overflow:hidden}
+.preview-stage .scene-item{position:absolute}
+.prop{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.prop input[type=range]{width:150px;accent-color:var(--accent);vertical-align:middle}
+.prop input[type=text]{width:100%}
+.prop input[type=color]{width:64px;height:34px;background:none;border:1px solid var(--border);border-radius:6px}
+.mix-row{display:grid;grid-template-columns:90px 1fr 38px;gap:8px;align-items:center;margin-bottom:10px;font-size:13px}
+.mix-row input[type=range]{accent-color:var(--accent);width:100%}
+.mix-row button{padding:4px 6px}
+.mix-meter{grid-column:1/-1;height:5px;background:#332c3a;border-radius:3px;overflow:hidden}
+.mix-meter span{display:block;height:100%;width:0;background:var(--ok)}
+.stage.trans-fade .scene-layer{animation:obsfade .45s ease}
+.stage.trans-slide .scene-layer{animation:obsslide .45s ease}
+@keyframes obsfade{from{opacity:.15}to{opacity:1}}
+@keyframes obsslide{from{transform:translateX(6%);opacity:.4}to{transform:none;opacity:1}}
+body.output .obs-panel{display:none!important}
+body.output .scene-item.selected{outline:none}

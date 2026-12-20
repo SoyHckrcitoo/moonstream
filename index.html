@@ -68,6 +68,59 @@
         <input id="roomLink" type="text" readonly placeholder="El enlace de invitado saldrá aquí">
       </div>
     </div>
+    <div class="panel obs-panel">
+      <h2>OBS web: escenas y fuentes</h2>
+      <div class="obs-grid">
+        <div>
+          <h3>Escenas <small class="muted">(teclas 1-9)</small></h3>
+          <div id="sceneList"></div>
+          <div class="row wrap">
+            <button id="btnAddScene" class="primary">+ Escena</button>
+            <label>Transición
+              <select id="transitionSel"><option value="cut">Corte</option><option value="fade">Fundido</option><option value="slide">Deslizar</option></select></label>
+            <label class="check"><input type="checkbox" id="chkStudio"> Modo estudio</label>
+          </div>
+          <div id="studioBox" class="hidden">
+            <h3>Vista previa</h3>
+            <div id="previewStage" class="preview-stage"></div>
+            <button id="btnTransition" class="primary" style="margin-top:8px">⇄ Transición (T)</button>
+            <p class="muted">Arriba está el programa (lo que se ve/graba). Elige escena para preparar la previa y pulsa Transición.</p>
+          </div>
+        </div>
+        <div>
+          <h3>Fuentes de <span id="sourceSceneName"></span></h3>
+          <div id="sourceList"></div>
+          <div class="row wrap">
+            <select id="sourceType">
+              <option value="camera">Cámara</option><option value="screen">Pantalla + audio</option>
+              <option value="guest">Invitado</option><option value="image">Imagen</option>
+              <option value="media">Vídeo / multimedia</option><option value="text">Texto</option>
+              <option value="color">Color / fondo</option><option value="widget">Widget por URL</option>
+              <option value="chat">Chat integrado</option><option value="alerts">Alertas integradas</option>
+            </select>
+            <button id="btnAddSource" class="primary">+ Añadir fuente</button>
+          </div>
+          <p id="obsMsg" class="muted"></p>
+        </div>
+        <div>
+          <h3>Propiedades</h3>
+          <div id="propsBox"></div>
+        </div>
+        <div>
+          <h3>Mezclador de audio</h3>
+          <div id="mixerList"></div>
+          <h3 style="margin-top:14px">Grabación</h3>
+          <div class="grid-form">
+            <label>Resolución <select id="recRes">
+              <option value="854x480">480p</option><option value="1280x720" selected>720p</option>
+              <option value="1920x1080">1080p</option></select></label>
+            <label>FPS <select id="recFps"><option>24</option><option selected>30</option><option>60</option></select></label>
+            <label>Bitrate Mbps <input id="recBitrate" type="text" inputmode="numeric" value="6"></label>
+          </div>
+          <p class="muted">La grabación compone la escena activa. Los widgets por URL (iframes) no salen en la grabación por seguridad del navegador; en Modo salida OBS capturado con OBS sí.</p>
+        </div>
+      </div>
+    </div>
     <div class="panel plugins">
       <h2>Plugins / Widgets (Streamlabs y StreamElements)</h2>
       <p class="muted">Pega la URL de cualquier widget de Streamlabs o StreamElements (en su panel: «Copy URL» / fuente de navegador) y saldrá sobre tu escena, como en OBS. Ojo: los widgets externos por URL se ven en el estudio, pero <b>no salen en la grabación</b> porque el navegador no deja capturar iframes de otra web por seguridad. Las copias integradas de abajo sí salen en la grabación.</p>
@@ -172,5 +225,6 @@
 <canvas id="recordCanvas" width="1280" height="720" class="hidden"></canvas>
 <script src="app.js"></script>
 <script src="widgets.js"></script>
+<script src="obs.js"></script>
 </body>
 </html>

@@ -68,3 +68,23 @@ con HTTPS (por ejemplo GitHub Pages, gratis) o en la misma red local. El enlace 
   eventos, chat overlay del estudio, cuenta atrás, encuesta votable, etiquetas
   (último seguidor/suscriptor/donante) y Now Playing manual. Son manuales: sin conectar
   tu cuenta no detectan seguidores reales solos.
+
+## OBS web: escenas y fuentes
+
+- **Escenas**: crear, duplicar, renombrar, eliminar y reordenar; se guardan en
+  `localStorage`. Transiciones corte / fundido / deslizar, atajos con teclas `1-9`.
+- **Modo estudio**: vista previa + programa con botón **Transición** (tecla `T`).
+  En modo estudio editas las fuentes de la vista previa; el programa es lo que
+  se ve, se graba y sale en Modo salida OBS.
+- **Fuentes por escena** (como OBS): cámara, pantalla compartida con audio,
+  invitado, imagen (archivo o URL), vídeo/multimedia (archivo o URL), texto,
+  color/fondo, widget por URL (iframe Streamlabs/StreamElements), chat y
+  alertas integradas. Cada fuente: ojo mostrar/ocultar, bloqueo, subir/bajar
+  capa, duplicar, eliminar, posición X/Y, ancho/alto, escala, opacidad,
+  rotación, recorte y filtros (brillo, contraste, saturación, desenfoque).
+- **Mezclador de audio** por fuente con volumen, mute y medidores.
+- **Grabación** con resolución (480p/720p/1080p), fps (24/30/60) y bitrate
+  elegibles; compone la escena activa con sus fuentes. Los widgets por URL
+  (iframes externos) no salen en la grabación por seguridad del navegador;
+  en Modo salida OBS capturado con OBS sí se ven.
+- Sigue sin emitir directo a YouTube: RTMP necesita servidor u OBS en tu PC.
