@@ -2,15 +2,26 @@
 /* MoonStream Auth: cuenta LOCAL de este navegador + inicio OAuth oficial con
    Google/YouTube, Twitch y Kick. MoonStream nunca pide la contraseña de esas
    apps: te manda a su web oficial y vuelves con un token temporal que solo
-   vive en sessionStorage de este navegador. Sin backend, cada proveedor exige
-   registrar una app y pegar aquí su Client ID PÚBLICO (nunca el secreto). */
+   vive en sessionStorage de este navegador. Los Client ID de Google y Kick
+   ya vienen metidos (son públicos, nunca el secreto); Twitch sigue
+   configurable en la pantalla de inicio. */
 (function () {
   const USERS = 'moonstream-users-v1';
   const OAUTH_CFG = 'moonstream-oauth-config-v1';
   const OAUTH_PENDING = 'moonstream-oauth-pending';
   const load = () => { try { return JSON.parse(localStorage.getItem(USERS) || '{}'); } catch (e) { return {}; } };
   const save = (u) => localStorage.setItem(USERS, JSON.stringify(u));
-  const loadCfg = () => { try { return JSON.parse(localStorage.getItem(OAUTH_CFG) || '{}'); } catch (e) { return {}; } };
+  const DEFAULT_CFG = {
+    googleClientId: '1080340849789-50b7efcro4cgi9lt025j1g7mktkvr1a5.apps.googleusercontent.com',
+    kickClientId: '01MACR3HY3TAC3WX4M4KSBNGVP'
+  };
+  const loadCfg = () => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(OAUTH_CFG) || '{}'); } catch (e) { saved = {}; }
+    const cfg = Object.assign({}, DEFAULT_CFG);
+    for (const k of Object.keys(saved)) if (saved[k]) cfg[k] = saved[k];
+    return cfg;
+  };
   const sessionUser = () => localStorage.getItem('moonstream-session') || sessionStorage.getItem('moonstream-session') || '';
   const user = sessionUser();
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,9 +199,9 @@
       <button class="oauth-btn" data-prov="twitch">🟣 Entrar con Twitch</button>
       <button class="oauth-btn" data-prov="kick">🟢 Entrar con Kick</button>
       <details id="oauthCfg"><summary>⚙ Configurar Client IDs (una vez)</summary>
-        <p class="muted">Sin servidor, cada app exige registrar MoonStream y pegar su
-        <b>Client ID público</b> (nunca el secreto ni tu contraseña). Se guarda solo en este navegador.
-        URI de redirección a registrar en las tres:</p>
+        <p class="muted">Google/YouTube y Kick ya vienen configurados: entra directo.
+        Twitch aún necesita su <b>Client ID público</b> (nunca el secreto ni tu contraseña),
+        que se guarda solo en este navegador. URI de redirección registrada:</p>
         <label>URI de redirección <input id="oauthRedirect" type="text" readonly value="${esc(redirectUri())}"></label>
         ${Object.entries(PROVIDERS).map(([k, p]) => `
         <label>${esc(p.label)} Client ID <input id="cfg-${k}" type="text" value="${esc(cfg[p.cfgKey] || '')}" placeholder="Pega el Client ID público"></label>
