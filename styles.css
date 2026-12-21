@@ -246,3 +246,9 @@ body.output .scene-item.selected{outline:none}
 .exit-output{display:none}
 body.output .exit-output{display:block;position:fixed;top:10px;right:10px;z-index:50;opacity:0;transition:opacity .2s}
 body.output .exit-output:hover,body.output .exit-output:focus{opacity:1}
+.auth-card{max-height:94vh;overflow-y:auto}
+.oauth-btn{width:100%;padding:10px;font-size:14px;font-weight:600}
+.auth-card details{text-align:left;border:1px solid var(--border);padding:8px 10px}
+.auth-card details summary{cursor:pointer;font-size:13px}
+.auth-card details .muted{font-size:12px}
+.user-chip .avatar{width:18px;height:18px;border-radius:50%;vertical-align:-4px;object-fit:cover}

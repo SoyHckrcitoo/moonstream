@@ -105,12 +105,18 @@ plataformas activadas a la vez (tee).
 1. Instala Node.js (https://nodejs.org) y ffmpeg
    (Windows: `winget install Gyan.FFmpeg`).
 2. Ejecuta `relay/iniciar-relay.bat` y deja la ventana abierta.
-3. Panel **Directo**: activa Twitch/Kick/YouTube (o RTMP personalizado),
-   pega tu clave de cada plataforma y pulsa **Iniciar directo**.
+3. Panel **Directo**: en Twitch/Kick/YouTube pulsa **Conectar cuenta y
+   preparar directo**: entras con tu cuenta en la web oficial de cada app y
+   MoonStream prepara el directo solo (YouTube crea la emisión en tu canal
+   por su API; Twitch y Kick dan servidor/clave por su API con tu permiso).
+   **No pegas ninguna clave.** Solo el RTMP personalizado pide clave manual.
+   Ojo honesto: si la API de Kick no devuelve tu clave, esa plataforma toca
+   copiarla de su panel; y todo esto exige haber registrado MoonStream en
+   cada plataforma (Client ID público, ver «Cuenta y ajustes»).
 
-Seguridad: las claves se guardan solo en el `localStorage` de tu navegador
-y viajan solo a tu PC. El relay no las guarda en disco ni las imprime.
-Nunca compartas tu clave de directo ni la subas a GitHub.
+Seguridad: la clave que trae la API no se muestra ni se guarda en disco:
+vive en tu navegador y viaja solo a tu PC (relay local). El relay no la
+guarda ni la imprime. Nunca compartas tu clave de directo ni la subas a GitHub.
 
 Alternativa sin relay: OBS + plugin gratuito **obs-multi-rtmp** capturando
 MoonStream en Modo salida OBS.
@@ -119,7 +125,27 @@ Límites: tu PC codifica (x264 veryfast); 720p y 3000-4500 kbps en portátil
 justo. Cada destino suma subida (3 × 4500 kbps ≈ 14 Mbps).
 
 ## Cuenta y ajustes
-- Inicio de sesión obligatorio con cuenta **local de este navegador** (usuario + contraseña con sal y SHA-256 en localStorage, nunca en claro). Sin backend no hay cuentas entre dispositivos.
+- Inicio de sesión obligatorio: **con tu cuenta de Google/YouTube, Twitch o Kick**
+  (OAuth oficial: te manda a la web de cada app, MoonStream nunca ve tu contraseña)
+  o con cuenta **local de este navegador** (usuario + contraseña con sal y SHA-256
+  en localStorage, nunca en claro). Sin backend no hay cuentas entre dispositivos:
+  tu configuración sigue guardándose en este navegador, por cuenta.
+- Para que los botones de las apps funcionen hay que registrar MoonStream una vez
+  en cada plataforma y pegar su **Client ID público** en «⚙ Configurar Client IDs»
+  de la pantalla de inicio (se guarda solo en tu navegador; **nunca** pegues el
+  Client Secret, tu contraseña ni tu clave de directo):
+  1. **Google/YouTube**: https://console.cloud.google.com/apis/credentials →
+     Crear credenciales → ID de cliente OAuth → Aplicación web. Origen JS
+     autorizado: `https://soyhckrcitoo.github.io`. URI de redirección:
+     `https://soyhckrcitoo.github.io/moonstream/`.
+  2. **Twitch**: https://dev.twitch.tv/console/apps → Register Your Application.
+     OAuth Redirect URL: `https://soyhckrcitoo.github.io/moonstream/`.
+  3. **Kick**: https://kick.com/settings/developer → crea tu app. Redirect URI:
+     `https://soyhckrcitoo.github.io/moonstream/`. Kick usa OAuth 2.1 + PKCE;
+     si tu app de Kick exige Client Secret para canjear el código, ese paso
+     necesita un backend y no se hace desde la web (nunca metas el secreto aquí).
+- Los Client ID son públicos: si me los pasas, los dejo metidos en el código y
+  los botones funcionan para todo el mundo sin configurar nada.
 - Escenas, fuentes, widgets, destinos y ajustes se guardan **por usuario**.
 - Panel **⚙ Ajustes** tipo OBS: General, Vídeo, Audio, Salida, Atajos y Avanzado (exportar/importar JSON sin claves de directo, restablecer).
 
