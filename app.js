@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const stage = $('stage'), statusEl = $('status'), chatEl = $('chat');
 const params = new URLSearchParams(location.search);
 const guestRoom = params.get('room');
-const myName = guestRoom ? 'Invitado' : 'SoyHckrcitoo';
+const myName = guestRoom ? (params.get('name') || localStorage.getItem('moonstream-guest-name') || 'Invitado') : 'SoyHckrcitoo';
 
 let localStream = null, screenStream = null, peer = null, myPeerId = null;
 let audioCtx = null, recordDest = null;
@@ -88,6 +88,10 @@ requestAnimationFrame(meterLoop);
 
 /* ---------- Cámara y micro ---------- */
 async function startStudio() {
+  if (guestRoom && myName === 'Invitado') {
+    const n = prompt('Tu nombre para el estudio (así te verá SoyHckrcitoo en el panel de Discord)', '');
+    if (n && n.trim()) { localStorage.setItem('moonstream-guest-name', n.trim()); location.search = '?room=' + encodeURIComponent(guestRoom) + '&name=' + encodeURIComponent(n.trim()); return; }
+  }
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -352,7 +356,7 @@ document.addEventListener('fullscreenchange', () => {
 
 /* API para obs.js (escenas/fuentes/mezclador) */
 window.MoonApp = {
-  sources, ensureAudio,
+  sources, ensureAudio, addSource, removeSource,
   audioCtx: () => audioCtx,
   recordDest: () => recordDest
 };

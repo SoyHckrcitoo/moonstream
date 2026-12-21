@@ -252,3 +252,11 @@ body.output .exit-output:hover,body.output .exit-output:focus{opacity:1}
 .auth-card details summary{cursor:pointer;font-size:13px}
 .auth-card details .muted{font-size:12px}
 .user-chip .avatar{width:18px;height:18px;border-radius:50%;vertical-align:-4px;object-fit:cover}
+
+#dockDiscord{width:min(520px,94vw)}
+.discord-warn{background:#3a2a12;border:1px solid #8a6420;color:#ffd88a;padding:8px;border-radius:4px}
+.discord-person{border:1px solid var(--border);padding:8px;margin:8px 0;background:rgba(255,255,255,.02)}
+.discord-person-head{display:flex;gap:8px;align-items:center}.discord-person-head b{flex:1}
+.discord-state{font-size:11px}.discord-state.ok{color:#7ee787}.discord-state.warn{color:#ffd88a}
+.discord-person-controls{display:flex;gap:8px;align-items:center;margin:8px 0}
+.discord-person-controls input{flex:1}.muted-on{background:var(--danger)!important;color:#fff}

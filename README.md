@@ -161,3 +161,7 @@ parpadeo, mirada, inclinación de cabeza y respiración idle; expresiones
 normal/feliz/sorprendido/enfadado con botones o F1-F4. Fondo transparente, sale en
 la grabación y en Modo salida OBS, y puedes ocultar tu cámara real y usar solo el
 VTuber. Es tracking 2D, no un 3D tipo VTube Studio completo.
+
+## Discord por persona (mute/volumen)
+
+Panel **Ver/Herramientas → Discord por persona**: añade amigos a mano o detecta invitados WebRTC al entrar; cada uno tiene mute y volumen 0-150% independientes sobre su pista (salida y grabación/directo), guardados en este navegador. También admite captura separada y entrada de audio separada por persona. Límite honesto: si Discord entra mezclado con la pantalla, el navegador entrega una sola pista con todos y el juego, y no se puede quitar solo una voz; para eso cada amigo debe entrar por el enlace de invitado o por una pista separada.
