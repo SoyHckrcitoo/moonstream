@@ -2,9 +2,8 @@
 /* MoonStream Auth: cuenta LOCAL de este navegador + inicio OAuth oficial con
    Google/YouTube, Twitch y Kick. MoonStream nunca pide la contraseña de esas
    apps: te manda a su web oficial y vuelves con un token temporal que solo
-   vive en sessionStorage de este navegador. Los Client ID de Google y Kick
-   ya vienen metidos (son públicos, nunca el secreto); Twitch sigue
-   configurable en la pantalla de inicio. */
+   vive en sessionStorage de este navegador. Los Client ID de Google, Twitch y Kick
+   ya vienen metidos (son públicos, nunca el secreto). */
 (function () {
   const USERS = 'moonstream-users-v1';
   const OAUTH_CFG = 'moonstream-oauth-config-v1';
@@ -13,6 +12,7 @@
   const save = (u) => localStorage.setItem(USERS, JSON.stringify(u));
   const DEFAULT_CFG = {
     googleClientId: '1080340849789-50b7efcro4cgi9lt025j1g7mktkvr1a5.apps.googleusercontent.com',
+    twitchClientId: 'v2dm5xs8a0gv8bocie56xclbmgt11z',
     kickClientId: '01MACR3HY3TAC3WX4M4KSBNGVP'
   };
   const loadCfg = () => {
@@ -199,9 +199,9 @@
       <button class="oauth-btn" data-prov="twitch">🟣 Entrar con Twitch</button>
       <button class="oauth-btn" data-prov="kick">🟢 Entrar con Kick</button>
       <details id="oauthCfg"><summary>⚙ Configurar Client IDs (una vez)</summary>
-        <p class="muted">Google/YouTube y Kick ya vienen configurados: entra directo.
-        Twitch aún necesita su <b>Client ID público</b> (nunca el secreto ni tu contraseña),
-        que se guarda solo en este navegador. URI de redirección registrada:</p>
+        <p class="muted">Google/YouTube, Twitch y Kick ya vienen configurados: entra directo,
+        sin pegar nada. Solo cambia un Client ID si registras tu propia app
+        (nunca el secreto ni tu contraseña). URI de redirección registrada:</p>
         <label>URI de redirección <input id="oauthRedirect" type="text" readonly value="${esc(redirectUri())}"></label>
         ${Object.entries(PROVIDERS).map(([k, p]) => `
         <label>${esc(p.label)} Client ID <input id="cfg-${k}" type="text" value="${esc(cfg[p.cfgKey] || '')}" placeholder="Pega el Client ID público"></label>

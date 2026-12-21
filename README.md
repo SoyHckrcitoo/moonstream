@@ -112,7 +112,7 @@ plataformas activadas a la vez (tee).
    **No pegas ninguna clave.** Solo el RTMP personalizado pide clave manual.
    Ojo honesto: si la API de Kick no devuelve tu clave, esa plataforma toca
    copiarla de su panel; y todo esto exige el Client ID público de cada plataforma
-   (Google y Kick ya vienen metidos; Twitch, ver «Cuenta y ajustes»).
+   (Google, Twitch y Kick ya vienen metidos).
 
 Seguridad: la clave que trae la API no se muestra ni se guarda en disco:
 vive en tu navegador y viaja solo a tu PC (relay local). El relay no la
@@ -130,11 +130,11 @@ justo. Cada destino suma subida (3 × 4500 kbps ≈ 14 Mbps).
   o con cuenta **local de este navegador** (usuario + contraseña con sal y SHA-256
   en localStorage, nunca en claro). Sin backend no hay cuentas entre dispositivos:
   tu configuración sigue guardándose en este navegador, por cuenta.
-- **Google/YouTube y Kick ya vienen configurados** con su Client ID público
-  metido en el código: entra directo, sin pegar nada. Twitch aún necesita
-  registrar MoonStream y pegar su **Client ID público** en «⚙ Configurar
-  Client IDs» de la pantalla de inicio (se guarda solo en tu navegador;
-  **nunca** pegues el Client Secret, tu contraseña ni tu clave de directo):
+- **Google/YouTube, Twitch y Kick ya vienen configurados** con su Client ID
+  público metido en el código: entra directo, sin pegar nada. Solo si registras
+  tu propia app, pega su **Client ID público** en «⚙ Configurar Client IDs»
+  de la pantalla de inicio (se guarda solo en tu navegador; **nunca** pegues
+  el Client Secret, tu contraseña ni tu clave de directo):
   1. **Google/YouTube**: https://console.cloud.google.com/apis/credentials →
      Crear credenciales → ID de cliente OAuth → Aplicación web. Origen JS
      autorizado: `https://soyhckrcitoo.github.io`. URI de redirección:
@@ -145,7 +145,7 @@ justo. Cada destino suma subida (3 × 4500 kbps ≈ 14 Mbps).
      `https://soyhckrcitoo.github.io/moonstream/`. Kick usa OAuth 2.1 + PKCE;
      si tu app de Kick exige Client Secret para canjear el código, ese paso
      necesita un backend y no se hace desde la web (nunca metas el secreto aquí).
-- Los Client ID son públicos (no son secretos): por eso Google y Kick pueden
+- Los Client ID son públicos (no son secretos): por eso Google, Twitch y Kick pueden
   ir en el código y funcionan para todo el mundo sin configurar nada.
 - Escenas, fuentes, widgets, destinos y ajustes se guardan **por usuario**.
 - Panel **⚙ Ajustes** tipo OBS: General, Vídeo, Audio, Salida, Atajos y Avanzado (exportar/importar JSON sin claves de directo, restablecer).
