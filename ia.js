@@ -102,7 +102,8 @@
   let busKey = null, busIn = '', busOut = '', busClient = null, sendChain = Promise.resolve();
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  const esNtfy = /^https:\/\//.test(RELAY || '') || RELAY === 'pubnub';
+  const esNtfy = /^https:\/\//.test(RELAY || '') || RELAY === 'pubnub' ||
+    /^webhook:/.test(RELAY || '');
   async function busInit() {
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(TOKEN));
     const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -126,7 +127,10 @@
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, busKey,
       new TextEncoder().encode(JSON.stringify(m)));
     const body = JSON.stringify({ iv: b64(iv), ct: b64(ct) });
-    if (RELAY === 'pubnub') {
+    if (/^webhook:/.test(RELAY)) {
+      await fetch('https://webhook.site/' + RELAY.split(':')[1],
+        { method: 'POST', body, mode: 'no-cors' });
+    } else if (RELAY === 'pubnub') {
       await fetch('https://ps.pndsn.com/publish/demo/demo/0/' + busIn + '/0/' +
         encodeURIComponent(body));
     } else if (esNtfy) {
@@ -157,6 +161,40 @@
         chatLog('Puente: reconectando…');
         await new Promise((res) => setTimeout(res, 5000));
       }
+    }
+  }
+  async function busListenWebhook(onReady) {
+    const out = RELAY.split(':')[2];
+    let last = null;
+    for (;;) {
+      try {
+        const r = await fetch('https://webhook.site/token/' + out +
+          '/requests?sorting=newest&per_page=5');
+        const j = await r.json();
+        const items = (j.data || []).slice().reverse();
+        if (last === null) {
+          last = items.length ? items[items.length - 1].uuid : '';
+          chatLog('Puente conectado: buzón HTTPS');
+          if (onReady) { const f = onReady; onReady = null; f(); }
+        } else {
+          let seen = !last;
+          for (const item of items) {
+            if (!seen) { if (item.uuid === last) seen = true; continue; }
+            last = item.uuid;
+            try {
+              const m = JSON.parse(item.content);
+              const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(m.iv) },
+                busKey, unb64(m.ct));
+              onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
+            } catch (err) { /* ajeno */ }
+          }
+        }
+      } catch (err) {
+        chatLog('Puente: reconectando…');
+        await new Promise((res) => setTimeout(res, 5000));
+        continue;
+      }
+      await new Promise((res) => setTimeout(res, 2000));
     }
   }
   async function busListenNtfy(onReady) {
@@ -227,7 +265,8 @@
   function connectRelay(onReady) {
     if (!RELAY || !TOKEN) { status('Falta el relay de Muse.'); return; }
     if (RELAY === 'mqtt' || esNtfy) {
-      busInit().then(() => (RELAY === 'pubnub' ? busListenPubnub(onReady)
+      busInit().then(() => (/^webhook:/.test(RELAY) ? busListenWebhook(onReady)
+        : RELAY === 'pubnub' ? busListenPubnub(onReady)
         : esNtfy ? busListenNtfy(onReady) : busListen(onReady)))
         .catch((e) => status('Error del puente: ' + e.message));
       return;
