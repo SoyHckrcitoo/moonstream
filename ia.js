@@ -194,7 +194,7 @@
         await new Promise((res) => setTimeout(res, 5000));
         continue;
       }
-      await new Promise((res) => setTimeout(res, 2000));
+      await new Promise((res) => setTimeout(res, 6000));
     }
   }
   async function busListenNtfy(onReady) {
