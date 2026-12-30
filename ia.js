@@ -102,7 +102,7 @@
   let busKey = null, busIn = '', busOut = '', busClient = null, sendChain = Promise.resolve();
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  const esNtfy = /^https:\/\//.test(RELAY || '');
+  const esNtfy = /^https:\/\//.test(RELAY || '') || RELAY === 'pubnub';
   async function busInit() {
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(TOKEN));
     const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -126,27 +126,64 @@
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, busKey,
       new TextEncoder().encode(JSON.stringify(m)));
     const body = JSON.stringify({ iv: b64(iv), ct: b64(ct) });
-    if (esNtfy) {
+    if (RELAY === 'pubnub') {
+      await fetch('https://ps.pndsn.com/publish/demo/demo/0/' + busIn + '/0/' +
+        encodeURIComponent(body));
+    } else if (esNtfy) {
       await fetch(RELAY.replace(/\/+$/, '') + '/' + busIn, { method: 'POST', body });
     } else busClient.publish(busIn, body);
   }
-  function busListenNtfy(onReady) {
-    const es = new EventSource(RELAY.replace(/\/+$/, '') + '/' + busOut + '/sse');
-    es.onopen = () => {
-      chatLog('Puente conectado: ' + RELAY);
-      if (onReady) { const f = onReady; onReady = null; f(); }
-    };
-    es.onerror = () => chatLog('Puente: reconectando…');
-    es.onmessage = async (e) => {
+  async function busListenPubnub(onReady) {
+    let timetoken = '0', listo = false;
+    for (;;) {
       try {
-        const ev = JSON.parse(e.data);
-        if (ev.event !== 'message' || !ev.message) return;
-        const j = JSON.parse(ev.message);
-        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) },
-          busKey, unb64(j.ct));
-        onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
-      } catch (err) { /* mensaje ajeno o viejo */ }
-    };
+        const r = await fetch('https://ps.pndsn.com/v2/subscribe/demo/' + busOut +
+          '/0?timetoken=' + timetoken);
+        const j = await r.json();
+        timetoken = (j.t && j.t.t) || timetoken;
+        if (!listo) {
+          listo = true;
+          chatLog('Puente conectado: PubNub HTTPS');
+          if (onReady) { const f = onReady; onReady = null; f(); }
+        }
+        for (const item of (j.m || []).map((x) => x.d)) {
+          try {
+            const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(item.iv) },
+              busKey, unb64(item.ct));
+            onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
+          } catch (err) { /* mensaje ajeno o viejo */ }
+        }
+      } catch (err) {
+        chatLog('Puente: reconectando…');
+        await new Promise((res) => setTimeout(res, 5000));
+      }
+    }
+  }
+  async function busListenNtfy(onReady) {
+    /* Buzón HTTPS: sondeo del último mensaje cifrado del relay */
+    let seq = -1;
+    for (;;) {
+      try {
+        const r = await fetch(RELAY.replace(/\/+$/, '') + '/' + busOut);
+        const j = await r.json();
+        if (seq < 0) {
+          seq = j.seq || 0;
+          chatLog('Puente conectado: buzón HTTPS');
+          if (onReady) { const f = onReady; onReady = null; f(); }
+        } else if (j.seq > seq && j.body) {
+          seq = j.seq;
+          const m = JSON.parse(j.body);
+          const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(m.iv) },
+            busKey, unb64(m.ct));
+          onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
+        }
+      } catch (err) {
+        chatLog('Puente: reconectando…');
+        await new Promise((res) => setTimeout(res, 5000));
+        continue;
+      }
+      await new Promise((res) => setTimeout(res, 1500));
+    }
   }
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt',
     'wss://mqtt.flespi.io:443', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
@@ -190,7 +227,8 @@
   function connectRelay(onReady) {
     if (!RELAY || !TOKEN) { status('Falta el relay de Muse.'); return; }
     if (RELAY === 'mqtt' || esNtfy) {
-      busInit().then(() => (esNtfy ? busListenNtfy(onReady) : busListen(onReady)))
+      busInit().then(() => (RELAY === 'pubnub' ? busListenPubnub(onReady)
+        : esNtfy ? busListenNtfy(onReady) : busListen(onReady)))
         .catch((e) => status('Error del puente: ' + e.message));
       return;
     }
@@ -256,6 +294,23 @@
     setTimeout(pollLive, 10000);
   }
 
+  async function pollStats() {
+    try {
+      const ch = await api('https://youtube.googleapis.com/youtube/v3/channels?part=statistics&mine=true');
+      const subs = ch.items && ch.items[0] && ch.items[0].statistics &&
+        Number(ch.items[0].statistics.subscriberCount);
+      let viewers = null;
+      if (broadcastId) {
+        const v = await api('https://youtube.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=' +
+          encodeURIComponent(broadcastId));
+        const det = v.items && v.items[0] && v.items[0].liveStreamingDetails;
+        if (det && det.concurrentViewers != null) viewers = Number(det.concurrentViewers);
+      }
+      if (subs) send({ type: 'stats', subs, viewers });
+    } catch (e) { /* se reintenta */ }
+    setTimeout(pollStats, 30000);
+  }
+
   async function start() {
     if (started) return;
     started = true;
@@ -294,7 +349,7 @@
           } catch (e) { /* cae a resume */ }
           send({ type: 'resume', token: TOKEN, broadcastId, liveChatId });
         });
-        pollChat(); pollLive();
+        pollChat(); pollLive(); pollStats();
         $i('iaLink').innerHTML = '<a style="color:#c9a7ff" href="https://youtube.com/watch?v=' +
           broadcastId + '" target="_blank">https://youtube.com/watch?v=' + broadcastId + '</a>';
         return;
@@ -342,6 +397,7 @@
       });
       pollChat();
       pollLive();
+      pollStats();
     } catch (e) {
       started = false;
       $i('iaStart').style.display = '';
