@@ -1,0 +1,232 @@
+'use strict';
+/* MoonStream Directo IA: Muse habla en directo en YouTube y responde al chat.
+   La página solo hace OAuth con Google (token temporal en sessionStorage),
+   crea la emisión con la etiqueta de contenido generado por IA y reenvía el
+   chat al relay de Muse, que genera la escena y la voz y emite por RTMPS.
+   La clave de directo viaja de la API de YouTube al relay por WSS y no se
+   guarda ni se muestra. Se activa con ?ia=1&relay=wss://...&token=... */
+(function () {
+  const params = new URLSearchParams(location.search);
+  const SS = sessionStorage;
+  if (params.get('ia') === '1') {
+    if (params.get('relay')) SS.setItem('ia-relay', params.get('relay'));
+    if (params.get('token')) SS.setItem('ia-token', params.get('token'));
+    SS.setItem('ia-auto', '1');
+    history.replaceState(null, '', location.pathname);
+  }
+  if (SS.getItem('ia-auto') !== '1') return;
+
+  const RELAY = SS.getItem('ia-relay') || '';
+  const TOKEN = SS.getItem('ia-token') || '';
+  const CHANNEL_ID = 'UCC9NGdDME20nqA5_5O5egfg';
+  const TITLE = '🔴 DIRECTO IA 🤖 Hablo con vosotros TODO el rato | Minecraft y MoontopiaSMP';
+  const DESCRIPTION = [
+    'Directo con Muse, una IA que habla y responde al chat en directo.',
+    'Contenido generado por IA.',
+    '',
+    'Únete a mi Discord: https://discord.gg/N5BPNCdPkS',
+    'MoontopiaSMP: MoontopiaSMP.aternos.me:43691',
+    'Canal: https://youtube.com/@soyhckrcitoo'
+  ].join('\n');
+
+  const panel = document.createElement('div');
+  panel.id = 'iaPanel';
+  panel.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#12081f;color:#fff;' +
+    'font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;' +
+    'justify-content:center;gap:16px;padding:24px;text-align:center';
+  panel.innerHTML =
+    '<h1 style="margin:0;font-size:34px">🔴 DIRECTO IA</h1>' +
+    '<p style="margin:0;max-width:640px">Muse, una IA, habla todo el rato y responde al chat. ' +
+    'Etiqueta de contenido generado por IA activada.</p>' +
+    '<p id="iaStatus" style="margin:0;font-size:18px">Preparando…</p>' +
+    '<p id="iaLink" style="margin:0"></p>' +
+    '<div style="display:flex;gap:12px">' +
+    '<button id="iaStart" style="font-size:18px;padding:12px 22px;border-radius:12px;border:0;cursor:pointer">Abrir directo IA</button>' +
+    '<button id="iaStop" style="font-size:18px;padding:12px 22px;border-radius:12px;border:0;cursor:pointer;display:none">Parar directo</button>' +
+    '</div>' +
+    '<div id="iaChat" style="width:min(680px,92vw);height:180px;overflow:auto;text-align:left;' +
+    'background:rgba(255,255,255,.08);border-radius:12px;padding:12px;font-size:15px"></div>';
+  document.body.appendChild(panel);
+
+  const $i = (id) => document.getElementById(id);
+  const status = (t) => { $i('iaStatus').textContent = t; };
+  const chatLog = (t) => {
+    const d = document.createElement('div');
+    d.textContent = t;
+    $i('iaChat').appendChild(d);
+    $i('iaChat').scrollTop = $i('iaChat').scrollHeight;
+  };
+
+  let ws = null, broadcastId = SS.getItem('ia-broadcast') || '',
+    liveChatId = SS.getItem('ia-livechat') || '', chatTimer = null,
+    nextPage = '', seen = new Set(), started = false;
+
+  async function api(url, opts) {
+    const token = window.MS.oauthToken('google');
+    const r = await fetch(url, Object.assign({}, opts, {
+      headers: Object.assign({ Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        (opts && opts.headers) || {})
+    }));
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('Error ' + r.status));
+    return j;
+  }
+
+  function connectRelay(onReady) {
+    if (!RELAY || !TOKEN) { status('Falta el relay de Muse.'); return; }
+    ws = new WebSocket(RELAY);
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token: TOKEN, role: 'page' }));
+    ws.onmessage = (e) => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.type === 'ready' && onReady) { const f = onReady; onReady = null; f(); }
+      else if (m.type === 'signal') status(m.ok ? 'Señal recibida por YouTube, saliendo en vivo…' : 'Esperando señal…');
+      else if (m.type === 'say') chatLog('🤖 Muse: ' + m.text);
+      else if (m.type === 'error') status('Error del relay: ' + (m.message || ''));
+      else if (m.type === 'stopped') status('Directo parado.');
+    };
+    ws.onclose = () => { if (started) setTimeout(() => connectRelay(null), 3000); };
+    setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' })); }, 20000);
+  }
+  const send = (m) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+
+  async function pollChat() {
+    if (!liveChatId) return;
+    try {
+      const u = 'https://youtube.googleapis.com/youtube/v3/liveChat/messages?liveChatId=' +
+        encodeURIComponent(liveChatId) + '&part=snippet,authorDetails&maxResults=50' +
+        (nextPage ? '&pageToken=' + encodeURIComponent(nextPage) : '');
+      const j = await api(u);
+      nextPage = j.nextPageToken || nextPage;
+      for (const item of (j.items || [])) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        const text = item.snippet && item.snippet.displayMessage;
+        const author = item.authorDetails && item.authorDetails.displayName;
+        if (!text || !author) continue;
+        chatLog(author + ': ' + text);
+        send({ type: 'chat', id: item.id, author, text });
+      }
+      chatTimer = setTimeout(pollChat, Math.max(2000, j.pollingIntervalMillis || 5000));
+    } catch (e) {
+      status('Chat: ' + e.message);
+      chatTimer = setTimeout(pollChat, 10000);
+    }
+  }
+
+  async function pollLive() {
+    try {
+      const j = await api('https://youtube.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status&id=' +
+        encodeURIComponent(broadcastId));
+      const b = j.items && j.items[0];
+      if (b) {
+        const life = b.status && b.status.lifeCycleStatus;
+        if (life === 'live') status('🔴 EN DIRECTO — Muse está hablando y respondiendo al chat');
+        else if (life === 'complete') status('Directo terminado.');
+        else status('Estado de la emisión: ' + life);
+        if (!liveChatId && b.snippet && b.snippet.liveChatId) {
+          liveChatId = b.snippet.liveChatId;
+          SS.setItem('ia-livechat', liveChatId);
+          pollChat();
+        }
+      }
+    } catch (e) { /* se reintenta */ }
+    setTimeout(pollLive, 10000);
+  }
+
+  async function start() {
+    if (started) return;
+    started = true;
+    $i('iaStart').style.display = 'none';
+    $i('iaStop').style.display = '';
+    try {
+      if (!window.MS.oauthToken('google')) {
+        status('Entrando con Google (web oficial)…');
+        await window.MS.connect('google');
+        return;
+      }
+      status('Comprobando tu canal…');
+      const ch = await api('https://youtube.googleapis.com/youtube/v3/channels?part=snippet&mine=true');
+      const mine = ch.items && ch.items[0];
+      if (!mine || mine.id !== CHANNEL_ID) {
+        throw new Error('La cuenta no es el canal SoyHckrcitoo. No emito en otro canal.');
+      }
+      if (broadcastId && liveChatId) {
+        status('Reanudando el directo IA…');
+        connectRelay(() => send({ type: 'resume', token: TOKEN, broadcastId, liveChatId }));
+        pollChat(); pollLive();
+        $i('iaLink').innerHTML = '<a style="color:#c9a7ff" href="https://youtube.com/watch?v=' +
+          broadcastId + '" target="_blank">https://youtube.com/watch?v=' + broadcastId + '</a>';
+        return;
+      }
+      status('Creando la emisión en SoyHckrcitoo…');
+      const bc = await api('https://youtube.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status,contentDetails', {
+        method: 'POST',
+        body: JSON.stringify({
+          snippet: { title: TITLE, description: DESCRIPTION,
+            scheduledStartTime: new Date(Date.now() + 30000).toISOString() },
+          status: { privacyStatus: 'public', selfDeclaredMadeForKids: false },
+          contentDetails: { enableAutoStart: true, enableAutoStop: true,
+            latencyPreference: 'low', enableClosedCaptions: false }
+        })
+      });
+      broadcastId = bc.id;
+      liveChatId = (bc.snippet && bc.snippet.liveChatId) || '';
+      SS.setItem('ia-broadcast', broadcastId);
+      if (liveChatId) SS.setItem('ia-livechat', liveChatId);
+      const st = await api('https://youtube.googleapis.com/youtube/v3/liveStreams?part=snippet,cdn', {
+        method: 'POST',
+        body: JSON.stringify({ snippet: { title: 'Directo IA de SoyHckrcitoo' },
+          cdn: { ingestionType: 'rtmp', resolution: '720p', frameRate: '30fps' } })
+      });
+      await api('https://youtube.googleapis.com/youtube/v3/liveBroadcasts/bind?id=' +
+        encodeURIComponent(bc.id) + '&streamId=' + encodeURIComponent(st.id) +
+        '&part=id,contentDetails', { method: 'POST' });
+      status('Marcando la etiqueta de contenido generado por IA…');
+      await api('https://youtube.googleapis.com/youtube/v3/videos?part=snippet,status', {
+        method: 'PUT',
+        body: JSON.stringify({ id: bc.id,
+          snippet: { title: TITLE, description: DESCRIPTION, categoryId: '20' },
+          status: { privacyStatus: 'public', selfDeclaredMadeForKids: false,
+            containsSyntheticMedia: true, embeddable: true, publicStatsViewable: true } })
+      });
+      const ing = st.cdn.ingestionInfo;
+      const dest = (ing.rtmpsIngestionAddress || ing.ingestionAddress).replace(/\/+$/, '') +
+        '/' + ing.streamName;
+      $i('iaLink').innerHTML = '<a style="color:#c9a7ff" href="https://youtube.com/watch?v=' +
+        bc.id + '" target="_blank">https://youtube.com/watch?v=' + bc.id + '</a>';
+      status('Conectando con el relay de Muse…');
+      connectRelay(() => {
+        send({ type: 'start', token: TOKEN, broadcastId, liveChatId,
+          destinations: [{ name: 'YouTube', url: dest }] });
+        status('Muse está preparando la escena y la voz…');
+      });
+      pollChat();
+      pollLive();
+    } catch (e) {
+      started = false;
+      $i('iaStart').style.display = '';
+      status('Error: ' + e.message);
+    }
+  }
+
+  async function stop() {
+    send({ type: 'stop', token: TOKEN });
+    if (chatTimer) clearTimeout(chatTimer);
+    try {
+      if (broadcastId) await api('https://youtube.googleapis.com/youtube/v3/liveBroadcasts/transition?broadcastStatus=complete&id=' +
+        encodeURIComponent(broadcastId) + '&part=id,status', { method: 'POST' });
+    } catch (e) { /* autoStop lo cierra al parar la señal */ }
+    SS.removeItem('ia-broadcast'); SS.removeItem('ia-livechat'); SS.removeItem('ia-auto');
+    broadcastId = ''; liveChatId = ''; started = false;
+    status('Directo parado.');
+    $i('iaStop').style.display = 'none';
+    $i('iaStart').style.display = '';
+  }
+
+  $i('iaStart').addEventListener('click', start);
+  $i('iaStop').addEventListener('click', stop);
+
+  if (!RELAY || !TOKEN) status('Abre el enlace completo que te pase Muse.');
+  else if (!window.MS.oauthToken('google')) { status('Entrando con Google…'); start(); }
+  else { status('Cuenta conectada. Abriendo el directo IA…'); start(); }
+})();
