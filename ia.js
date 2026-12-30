@@ -121,23 +121,43 @@
       new TextEncoder().encode(JSON.stringify(m)));
     busClient.publish(busIn, JSON.stringify({ iv: b64(iv), ct: b64(ct) }));
   }
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt',
+    'wss://mqtt.flespi.io:443', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
   function busListen(onReady) {
-    busClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-      clientId: 'directo-ia-' + Math.random().toString(16).slice(2, 12),
-      clean: true, reconnectPeriod: 3000
-    });
-    busClient.on('connect', () => {
-      busClient.subscribe(busOut);
-      if (onReady) { const f = onReady; onReady = null; f(); }
-    });
-    busClient.on('message', async (topic, payload) => {
+    let idx = 0, settled = false;
+    const tryBroker = () => {
+      const url = BROKERS[idx % BROKERS.length];
+      chatLog('Puente: probando ' + url);
+      busClient = window.mqtt.connect(url, {
+        clientId: 'directo-ia-' + Math.random().toString(16).slice(2, 12),
+        clean: true, reconnectPeriod: 0, connectTimeout: 8000
+      });
+      const fail = () => {
+        if (settled) return;
+        idx++;
+        try { busClient.end(true); } catch (e) { /* cerrado */ }
+        if (idx < BROKERS.length * 2) setTimeout(tryBroker, 1000);
+        else status('No pude conectar con el relay de Muse (puente MQTT).');
+      };
+      busClient.on('error', fail);
+      busClient.on('close', () => { if (!settled) fail(); });
+      busClient.on('connect', () => {
+        settled = true;
+        chatLog('Puente conectado: ' + url);
+        busClient.subscribe(busOut);
+        if (onReady) { const f = onReady; onReady = null; f(); }
+      });
+      busClient.on('message', onBusMessage);
+    };
+    async function onBusMessage(topic, payload) {
       try {
         const j = JSON.parse(payload.toString());
         const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) },
           busKey, unb64(j.ct));
         onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
       } catch (err) { /* mensaje ajeno o viejo */ }
-    });
+    }
+    tryBroker();
   }
 
   function connectRelay(onReady) {
