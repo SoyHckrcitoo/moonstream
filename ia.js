@@ -102,13 +102,19 @@
   let busKey = null, busIn = '', busOut = '', busClient = null, sendChain = Promise.resolve();
   const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const esNtfy = /^https:\/\//.test(RELAY || '');
   async function busInit() {
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(TOKEN));
     const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    busIn = 'directo-ia/' + hex.slice(0, 32) + '/in';
-    busOut = 'directo-ia/' + hex.slice(0, 32) + '/out';
+    if (esNtfy) {
+      busIn = 'directo-ia-' + hex.slice(0, 32) + '-in';
+      busOut = 'directo-ia-' + hex.slice(0, 32) + '-out';
+    } else {
+      busIn = 'directo-ia/' + hex.slice(0, 32) + '/in';
+      busOut = 'directo-ia/' + hex.slice(0, 32) + '/out';
+    }
     busKey = await crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt']);
-    await new Promise((resolve, reject) => {
+    if (!esNtfy) await new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
       s.onload = resolve; s.onerror = reject;
@@ -119,7 +125,28 @@
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, busKey,
       new TextEncoder().encode(JSON.stringify(m)));
-    busClient.publish(busIn, JSON.stringify({ iv: b64(iv), ct: b64(ct) }));
+    const body = JSON.stringify({ iv: b64(iv), ct: b64(ct) });
+    if (esNtfy) {
+      await fetch(RELAY.replace(/\/+$/, '') + '/' + busIn, { method: 'POST', body });
+    } else busClient.publish(busIn, body);
+  }
+  function busListenNtfy(onReady) {
+    const es = new EventSource(RELAY.replace(/\/+$/, '') + '/' + busOut + '/sse');
+    es.onopen = () => {
+      chatLog('Puente conectado: ' + RELAY);
+      if (onReady) { const f = onReady; onReady = null; f(); }
+    };
+    es.onerror = () => chatLog('Puente: reconectando…');
+    es.onmessage = async (e) => {
+      try {
+        const ev = JSON.parse(e.data);
+        if (ev.event !== 'message' || !ev.message) return;
+        const j = JSON.parse(ev.message);
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) },
+          busKey, unb64(j.ct));
+        onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
+      } catch (err) { /* mensaje ajeno o viejo */ }
+    };
   }
   const BROKERS = ['wss://broker.emqx.io:8084/mqtt',
     'wss://mqtt.flespi.io:443', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
@@ -162,8 +189,8 @@
 
   function connectRelay(onReady) {
     if (!RELAY || !TOKEN) { status('Falta el relay de Muse.'); return; }
-    if (RELAY === 'mqtt') {
-      busInit().then(() => busListen(onReady))
+    if (RELAY === 'mqtt' || esNtfy) {
+      busInit().then(() => (esNtfy ? busListenNtfy(onReady) : busListen(onReady)))
         .catch((e) => status('Error del puente: ' + e.message));
       return;
     }
@@ -180,7 +207,7 @@
     setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' })); }, 20000);
   }
   const send = (m) => {
-    if (RELAY === 'mqtt') {
+    if (RELAY === 'mqtt' || esNtfy) {
       sendChain = sendChain.then(() => busSend(m)).catch(() => {});
     } else if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
   };
