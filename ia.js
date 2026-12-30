@@ -72,17 +72,71 @@
     return j;
   }
 
+  function onRelayMessage(m) {
+    if (m.type === 'starting') status('Muse está preparando la escena y la voz…');
+    else if (m.type === 'signal') status(m.ok ? 'Señal recibida por YouTube, saliendo en vivo…' : 'Esperando señal…');
+    else if (m.type === 'say') chatLog('🤖 Muse: ' + m.text);
+    else if (m.type === 'error') status('Error del relay: ' + (m.message || ''));
+    else if (m.type === 'stopped') status('Directo parado.');
+  }
+
+  /* Transporte MQTT cifrado: la página y el relay de Muse se hablan por
+     el broker público de Mosquitto con AES-256-GCM (clave derivada del
+     token, temas derivados de su hash). La clave de directo nunca viaja
+     en claro. RELAY === 'mqtt' activa este modo. */
+  let busKey = null, busIn = '', busOut = '', busClient = null, sendChain = Promise.resolve();
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function busInit() {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(TOKEN));
+    const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    busIn = 'directo-ia/' + hex.slice(0, 32) + '/in';
+    busOut = 'directo-ia/' + hex.slice(0, 32) + '/out';
+    busKey = await crypto.subtle.importKey('raw', hash, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  async function busSend(m) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, busKey,
+      new TextEncoder().encode(JSON.stringify(m)));
+    busClient.publish(busIn, JSON.stringify({ iv: b64(iv), ct: b64(ct) }));
+  }
+  function busListen(onReady) {
+    busClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+      clientId: 'directo-ia-' + Math.random().toString(16).slice(2, 12),
+      clean: true, reconnectPeriod: 3000
+    });
+    busClient.on('connect', () => {
+      busClient.subscribe(busOut);
+      if (onReady) { const f = onReady; onReady = null; f(); }
+    });
+    busClient.on('message', async (topic, payload) => {
+      try {
+        const j = JSON.parse(payload.toString());
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) },
+          busKey, unb64(j.ct));
+        onRelayMessage(JSON.parse(new TextDecoder().decode(pt)));
+      } catch (err) { /* mensaje ajeno o viejo */ }
+    });
+  }
+
   function connectRelay(onReady) {
     if (!RELAY || !TOKEN) { status('Falta el relay de Muse.'); return; }
+    if (RELAY === 'mqtt') {
+      busInit().then(() => busListen(onReady))
+        .catch((e) => status('Error del puente: ' + e.message));
+      return;
+    }
     ws = new WebSocket(RELAY);
     ws.onopen = () => { if (onReady) { const f = onReady; onReady = null; f(); } };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.type === 'starting') status('Muse está preparando la escena y la voz…');
-      else if (m.type === 'signal') status(m.ok ? 'Señal recibida por YouTube, saliendo en vivo…' : 'Esperando señal…');
-      else if (m.type === 'say') chatLog('🤖 Muse: ' + m.text);
-      else if (m.type === 'error') status('Error del relay: ' + (m.message || ''));
-      else if (m.type === 'stopped') status('Directo parado.');
+      onRelayMessage(m);
     };
     ws.onclose = () => {
       if (started && broadcastId) setTimeout(() =>
@@ -90,7 +144,11 @@
     };
     setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' })); }, 20000);
   }
-  const send = (m) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+  const send = (m) => {
+    if (RELAY === 'mqtt') {
+      sendChain = sendChain.then(() => busSend(m)).catch(() => {});
+    } else if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+  };
 
   async function pollChat() {
     if (!liveChatId) return;
