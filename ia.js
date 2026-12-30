@@ -75,16 +75,19 @@
   function connectRelay(onReady) {
     if (!RELAY || !TOKEN) { status('Falta el relay de Muse.'); return; }
     ws = new WebSocket(RELAY);
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token: TOKEN, role: 'page' }));
+    ws.onopen = () => { if (onReady) { const f = onReady; onReady = null; f(); } };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m.type === 'ready' && onReady) { const f = onReady; onReady = null; f(); }
+      if (m.type === 'starting') status('Muse está preparando la escena y la voz…');
       else if (m.type === 'signal') status(m.ok ? 'Señal recibida por YouTube, saliendo en vivo…' : 'Esperando señal…');
       else if (m.type === 'say') chatLog('🤖 Muse: ' + m.text);
       else if (m.type === 'error') status('Error del relay: ' + (m.message || ''));
       else if (m.type === 'stopped') status('Directo parado.');
     };
-    ws.onclose = () => { if (started) setTimeout(() => connectRelay(null), 3000); };
+    ws.onclose = () => {
+      if (started && broadcastId) setTimeout(() =>
+        connectRelay(() => send({ type: 'resume', token: TOKEN, broadcastId, liveChatId })), 3000);
+    };
     setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' })); }, 20000);
   }
   const send = (m) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
