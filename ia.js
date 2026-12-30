@@ -72,12 +72,27 @@
     return j;
   }
 
+  let relayStarted = false, startRetry = null, lastStart = null;
   function onRelayMessage(m) {
-    if (m.type === 'starting') status('Muse está preparando la escena y la voz…');
-    else if (m.type === 'signal') status(m.ok ? 'Señal recibida por YouTube, saliendo en vivo…' : 'Esperando señal…');
+    if (m.type === 'starting') { relayStarted = true; status('Muse está preparando la escena y la voz…'); }
+    else if (m.type === 'signal') { relayStarted = true; status(m.ok ? 'Señal recibida por YouTube, saliendo en vivo…' : 'Esperando señal…'); }
     else if (m.type === 'say') chatLog('🤖 Muse: ' + m.text);
-    else if (m.type === 'error') status('Error del relay: ' + (m.message || ''));
+    else if (m.type === 'error') {
+      if (/ya usado/.test(m.message || '') && !relayStarted) {
+        send({ type: 'resume', token: TOKEN, broadcastId, liveChatId });
+      } else if (!relayStarted) status('Error del relay: ' + (m.message || ''));
+    }
     else if (m.type === 'stopped') status('Directo parado.');
+  }
+  function sendStart(dest) {
+    lastStart = { type: 'start', token: TOKEN, broadcastId, liveChatId,
+      destinations: [{ name: 'YouTube', url: dest }] };
+    send(lastStart);
+    if (startRetry) clearInterval(startRetry);
+    startRetry = setInterval(() => {
+      if (relayStarted) { clearInterval(startRetry); return; }
+      send(lastStart);
+    }, 20000);
   }
 
   /* Transporte MQTT cifrado: la página y el relay de Muse se hablan por
@@ -213,7 +228,25 @@
       }
       if (broadcastId && liveChatId) {
         status('Reanudando el directo IA…');
-        connectRelay(() => send({ type: 'resume', token: TOKEN, broadcastId, liveChatId }));
+        connectRelay(async () => {
+          try {
+            const bj = await api('https://youtube.googleapis.com/youtube/v3/liveBroadcasts?part=contentDetails&id=' +
+              encodeURIComponent(broadcastId));
+            const bound = bj.items && bj.items[0] &&
+              bj.items[0].contentDetails && bj.items[0].contentDetails.boundStreamId;
+            if (bound) {
+              const sj = await api('https://youtube.googleapis.com/youtube/v3/liveStreams?part=cdn&id=' +
+                encodeURIComponent(bound));
+              const ing = sj.items && sj.items[0] && sj.items[0].cdn.ingestionInfo;
+              if (ing) {
+                sendStart((ing.rtmpsIngestionAddress || ing.ingestionAddress).replace(/\/+$/, '') +
+                  '/' + ing.streamName);
+                return;
+              }
+            }
+          } catch (e) { /* cae a resume */ }
+          send({ type: 'resume', token: TOKEN, broadcastId, liveChatId });
+        });
         pollChat(); pollLive();
         $i('iaLink').innerHTML = '<a style="color:#c9a7ff" href="https://youtube.com/watch?v=' +
           broadcastId + '" target="_blank">https://youtube.com/watch?v=' + broadcastId + '</a>';
@@ -257,8 +290,7 @@
         bc.id + '" target="_blank">https://youtube.com/watch?v=' + bc.id + '</a>';
       status('Conectando con el relay de Muse…');
       connectRelay(() => {
-        send({ type: 'start', token: TOKEN, broadcastId, liveChatId,
-          destinations: [{ name: 'YouTube', url: dest }] });
+        sendStart(dest);
         status('Muse está preparando la escena y la voz…');
       });
       pollChat();
