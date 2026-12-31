@@ -159,7 +159,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     const chip = document.getElementById('userChip');
-    if (oauthReturn && !user) {
+    if (oauthReturn) {
       document.body.classList.add('locked');
       const ov = document.createElement('div');
       ov.className = 'auth-overlay';
