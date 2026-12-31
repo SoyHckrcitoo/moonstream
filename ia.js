@@ -464,6 +464,10 @@
   $i('iaStop').addEventListener('click', stop);
 
   if (!RELAY || !TOKEN) status('Abre el enlace completo que te pase Muse.');
+  else if (!window.MS.oauthToken('google') && window.__MS_OAUTH_RETURN) {
+    status('Entrando con Google…');
+    setTimeout(() => location.reload(), 4000);
+  }
   else if (!window.MS.oauthToken('google')) { status('Entrando con Google…'); start(); }
   else { status('Cuenta conectada. Abriendo el directo IA…'); start(); }
 })();

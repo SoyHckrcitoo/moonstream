@@ -131,7 +131,7 @@
   try { pending = JSON.parse(sessionStorage.getItem(OAUTH_PENDING) || 'null'); } catch (e) { pending = null; }
   const oauthReturn = pending && (hashP.get('access_token') || queryP.get('code') ||
     hashP.get('error') || queryP.get('error')) ? pending : null;
-  if (oauthReturn) history.replaceState(null, '', redirectUri());
+  if (oauthReturn) { window.__MS_OAUTH_RETURN = true; history.replaceState(null, '', redirectUri()); }
 
   async function completeOAuth() {
     const prov = PROVIDERS[oauthReturn.provider];
