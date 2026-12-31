@@ -166,6 +166,8 @@
   async function busListenWebhook(onReady) {
     const out = RELAY.split(':')[2];
     let last = null;
+    /* El arranque no espera a leer respuestas: enviar start ya */
+    if (onReady) { const f = onReady; onReady = null; setTimeout(f, 500); }
     for (;;) {
       try {
         const r = await fetch('https://webhook.site/token/' + out +
