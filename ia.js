@@ -464,10 +464,17 @@
   $i('iaStop').addEventListener('click', stop);
 
   if (!RELAY || !TOKEN) status('Abre el enlace completo que te pase Muse.');
-  else if (!window.MS.oauthToken('google') && window.__MS_OAUTH_RETURN) {
+  else if (!window.MS.oauthToken('google') &&
+      (window.__MS_OAUTH_RETURN || SS.getItem('moonstream-oauth-pending')) &&
+      !SS.getItem('ia-oauth-waited')) {
+    SS.setItem('ia-oauth-waited', '1');
     status('Entrando con Google…');
     setTimeout(() => location.reload(), 4000);
   }
-  else if (!window.MS.oauthToken('google')) { status('Entrando con Google…'); start(); }
-  else { status('Cuenta conectada. Abriendo el directo IA…'); start(); }
+  else if (!window.MS.oauthToken('google')) {
+    SS.removeItem('ia-oauth-waited');
+    SS.removeItem('moonstream-oauth-pending');
+    status('Entrando con Google…'); start();
+  }
+  else { SS.removeItem('ia-oauth-waited'); status('Cuenta conectada. Abriendo el directo IA…'); start(); }
 })();
